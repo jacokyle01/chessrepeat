@@ -80,17 +80,19 @@ const Controls = () => {
         <button
           ref={method === 'edit' ? activeRef : undefined}
           onClick={() => setTrainingMethod('edit')}
+          title="Edit"
           className={`control-tab-btn training-btn training-btn-edit ${
             method === 'edit' ? 'is-active' : ''
           }`}
         >
           <SquarePen size={18} />
-          Edit
+          <span className="training-btn-label">Edit</span>
         </button>
 
         {/* LEARN */}
         <button
           ref={method === 'learn' ? activeRef : undefined}
+          title="Learn"
           onClick={() => {
             setTrainingMethod('learn');
             setNextTrainable();
@@ -101,12 +103,13 @@ const Controls = () => {
           }`}
         >
           <GraduationCap size={18} />
-          Learn
+          <span className="training-btn-label">Learn</span>
         </button>
 
         {/* RECALL */}
         <button
           ref={method === 'recall' ? activeRef : undefined}
+          title="Recall"
           onClick={() => {
             setTrainingMethod('recall');
             setNextTrainable();
@@ -117,7 +120,7 @@ const Controls = () => {
           }`}
         >
           <History size={18} />
-          Recall
+          <span className="training-btn-label">Recall</span>
         </button>
 
         <div

@@ -6,8 +6,7 @@
   left: 50%;
   transform: translate(-50%, -50%);
   z-index: 50;
-  /* leave a margin on each side on narrow viewports so the close button,
-     which hangs off the right edge (right: -0.75rem), isn't clipped. */
+  /* leave a margin on each side on narrow viewports */
   width: calc(100% - 2rem);
   max-width: 28rem;
   max-height: calc(100dvh - 6rem);
@@ -20,25 +19,35 @@
   font-family: inherit;
 }
 
-/* close button */
-/* .settings-close-btn takes the shared close-button design in modals.css */
-
-/* header */
-.settings-header {
-  padding: 1.5rem;
-}
-
-.settings-header h2 {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--c-gray-800);
-  margin: 0;
+/* Top bar: back arrow, the section picker filling the middle, help link. */
+.settings-topbar {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  padding: 1rem 1.5rem 0;
+}
+
+.settings-back-btn {
+  flex-shrink: 0;
+  display: flex;
+  padding: 0.375rem;
+  border-radius: 0.375rem;
+  color: var(--c-gray-600);
+  transition: color 150ms, background 150ms;
+}
+
+.settings-back-btn:hover {
+  color: var(--c-gray-900);
+  background: var(--c-recessed);
+}
+
+.settings-back-btn svg {
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 .settings-help-link {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   color: var(--c-gray-400);
@@ -49,15 +58,119 @@
   color: var(--c-gray-600);
 }
 
-.settings-header p {
-  margin: 0.25rem 0 0;
-  font-size: 0.875rem;
-  color: var(--c-gray-500);
+/* the section picker takes the rest of the bar, half to each section */
+.settings-tabs.control-tab {
+  flex: 1;
+  display: flex;
+  margin-top: 0;
+}
+
+.settings-tabs .segmented-btn {
+  flex: 1;
+  justify-content: center;
+}
+
+/* Every picker in the dialog: text-only hover, darker when active — the same
+   as the Edit / Learn / Recall segments. */
+.settings-dialog .segmented-btn:not(.is-active):hover {
+  color: var(--c-gray-800);
+}
+
+.settings-dialog .segmented-btn.is-active {
+  color: var(--c-gray-900);
 }
 
 /* body */
 .settings-body {
-  padding: 1.5rem;
+  padding: 1rem 1.5rem 1.5rem;
+}
+
+/* A section with nothing in it yet. */
+.settings-empty {
+  margin: 0;
+  padding: 2rem 0;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--c-gray-500);
+}
+
+/* One setting per line: the label on the left, its control on the right
+   (picker, stepper or switch). */
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--c-gray-700);
+}
+
+.settings-row > .switch,
+.settings-row-control.control-tab {
+  flex-shrink: 0;
+  margin-top: 0;
+}
+
+/* Breadth / Depth: the blue-selected toggle group, at a fixed width so the
+   two options don't squeeze down to their labels. */
+.settings-row-toggle {
+  flex-shrink: 0;
+  width: 11rem;
+}
+
+/* Max moves: − / count / + in the pickers' recessed track. The buttons lift
+   into a chip on hover the way the settings pill under the board does. */
+.settings-stepper {
+  align-items: center;
+}
+
+.settings-stepper-btn {
+  padding: 0.25rem 0.375rem;
+}
+
+.settings-stepper-btn:hover:not(:disabled) {
+  color: var(--c-gray-800);
+  background: var(--c-surface);
+}
+
+.settings-stepper-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.settings-stepper-btn svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+/* the count itself is typeable; it reads as plain text in the track */
+.settings-stepper-value {
+  width: 2.75rem;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: center;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-gray-800);
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.settings-stepper-value::-webkit-inner-spin-button,
+.settings-stepper-value::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.settings-stepper-value:focus {
+  outline: none;
+  border-radius: 0.25rem;
+  box-shadow: 0 0 0 2px rgb(59 130 246 / 0.3);
 }
 
 /* input field */
@@ -92,33 +205,6 @@
   box-shadow: 0 0 0 2px rgb(59 130 246 / 0.2);
 }
 
-/* stepper for "max moves to consider" */
-.settings-stepper {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
-.settings-stepper button {
-  padding: 0.125rem 0.5rem;
-  border: 1px solid var(--c-gray-300);
-  border-radius: 0.25rem;
-  background: var(--c-surface);
-  font-size: 0.875rem;
-  font-weight: 500;
-}
-
-.settings-stepper button:hover {
-  background: var(--c-gray-100);
-}
-
-.settings-stepper-value {
-  min-width: 2rem;
-  text-align: center;
-  font-size: 0.875rem;
-  font-weight: 500;
-}
-
 /* Fixed-height slot so the body doesn't reflow when the notice appears. */
 .settings-dirty-slot {
   position: relative;
@@ -141,16 +227,6 @@
 .settings-dirty-notice.is-visible {
   opacity: 1;
   pointer-events: auto;
-}
-
-.settings-close-btn svg {
-  width: 1.25rem;
-  height: 1.25rem;
-}
-
-/* a step up from the shared size — it sits beside a 1.5rem heading here */
-.settings-help-link .info-glyph {
-  font-size: 0.75rem;
 }
 
 /* done button */

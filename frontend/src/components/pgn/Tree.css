@@ -18,12 +18,16 @@
 
 /* The tree's scrollport. Its right padding is what holds the moves off the
    scrollbar — put on the wrapper instead, it would push the whole scrollport,
-   and its bar, in from the card's edge. */
+   and its bar, in from the card's edge. It fills whatever height the panel
+   leaves after the docked editor / move options, and packs its rows to the
+   top rather than spreading them over that height. */
 .tree-body {
+  flex: 1;
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
   align-items: flex-start;
+  align-content: flex-start;
   min-height: 0;
   padding-right: 0.5rem;
   overflow-y: auto;

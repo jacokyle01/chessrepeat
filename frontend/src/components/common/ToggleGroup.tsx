@@ -4,7 +4,10 @@ import React, { useState } from 'react';
 import './ToggleGroup.css';
 
 interface ToggleGroupProps {
-  label: string;
+  /** Shown above the options. Leave it out when the group sits in a row
+      beside a label of its own. */
+  label?: string;
+  className?: string;
   labels: string[];
   selected?: string; // which label is selected (controlled mode)
   onChange?: (label: string) => void; // fired when selection changes
@@ -13,6 +16,7 @@ interface ToggleGroupProps {
 
 const ToggleGroup: React.FC<ToggleGroupProps> = ({
   label,
+  className = '',
   labels,
   selected,
   onChange,
@@ -27,12 +31,15 @@ const ToggleGroup: React.FC<ToggleGroupProps> = ({
     : activeIndex;
 
   return (
-    <div className="toggle-group">
-      <label className="toggle-group-label">{label}</label>
-      <div className="toggle-group-options">
+    <div className={`toggle-group ${label ? '' : 'is-unlabelled'} ${className}`}>
+      {label && <label className="toggle-group-label">{label}</label>}
+      <div className="toggle-group-options" role="radiogroup">
         {labels.map((text, i) => (
           <button
             key={i}
+            type="button"
+            role="radio"
+            aria-checked={currentIndex === i}
             className={`toggle-group-option ${currentIndex === i ? 'is-selected' : ''}`}
             onClick={() => {
               if (!isControlled) {

@@ -28,8 +28,6 @@ import {
   ClipboardCopy,
   FileIcon,
   FolderCog2Icon,
-  GraduationCap,
-  History,
   Keyboard,
   MessageSquareOff,
   MessageSquareText,
@@ -64,6 +62,7 @@ import { PromoRole, PromotionOverlay } from './components/PromotionOverlay';
 import './css/layout.css';
 import './css/chessrepeat.css';
 import { Debug } from './components/Debug';
+import ProgressBreakdown from './components/common/ProgressBreakdown';
 import { useWebsocket } from './hooks/useWebsocket';
 import { useStartup } from './hooks/useStartup';
 import { useHotkeys } from './hooks/useHotkeys';
@@ -91,15 +90,6 @@ const segmentWidth = (ratio: number): React.CSSProperties =>
 
 const rewardPosition = (x: number, y: number): React.CSSProperties =>
   ({ '--reward-x': `${x - 5}px`, '--reward-y': `${y - 25}px` }) as React.CSSProperties;
-
-// The hover pie shares the bar's split, so it takes the same two ratios and
-// hands over the angles where each slice ends; whatever is left of the circle
-// is the "known" remainder.
-const pieSlices = (unseenRatio: number, dueRatio: number): React.CSSProperties =>
-  ({
-    '--unseen-end': `${unseenRatio * 360}deg`,
-    '--due-end': `${(unseenRatio + dueRatio) * 360}deg`,
-  }) as React.CSSProperties;
 
 //TODO better sound handling, separate sound for check?
 const SOUNDS = {
@@ -510,38 +500,8 @@ export const Chessrepeat = () => {
 
                   {/* Breakdown tooltip on hover: the same split as the bar, as a
                       pie over the chapter's total, with the counts beside it. */}
-                  <div className="board-progress-tooltip">
-                    <div
-                      className="board-progress-pie"
-                      style={pieSlices(
-                        chapter.unseenCount / chapter.enabledCount,
-                        chapter.lastDueCount / chapter.enabledCount,
-                      )}
-                    />
-                    <table>
-                      <tbody>
-                        <tr>
-                          <td className="cell-icon cell-icon-learn">
-                            <GraduationCap size={14} />
-                          </td>
-                          <td className="cell-label">To Learn</td>
-                          <td className="cell-count">{chapter.unseenCount}</td>
-                          <td className="cell-percent">
-                            {Math.round((chapter.unseenCount / chapter.enabledCount) * 100)}%
-                          </td>
-                        </tr>
-                        <tr>
-                          <td className="cell-icon cell-icon-due">
-                            <History size={14} />
-                          </td>
-                          <td className="cell-label">Due Now</td>
-                          <td className="cell-count">{chapter.lastDueCount}</td>
-                          <td className="cell-percent">
-                            {Math.round((chapter.lastDueCount / chapter.enabledCount) * 100)}%
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
+                  <div className="board-progress-tooltip progress-card">
+                    <ProgressBreakdown counts={chapter} />
                   </div>
                 </div>
               )}
@@ -588,12 +548,16 @@ export const Chessrepeat = () => {
               <div className="controls-group">
                 <Controls />
               </div>
+              {/* On phones the move arrows live in this row in every mode
+                  (TreeControls.css shows them only below the two-column
+                  breakpoint), in place of the bar under the move tree. */}
+              <PgnControls inline />
               <MobileCommentPopout />
               <div className="control-tab">
                 <button
                   type="button"
                   onClick={() => setShortcutsOpen(true)}
-                  className="control-tab-btn settings-btn"
+                  className="control-tab-btn settings-btn shortcuts-btn"
                   aria-label="Keyboard shortcuts"
                   title={
                     shortcutsKey

@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { XIcon } from 'lucide-react';
+import { ArrowLeftIcon, MinusIcon, PlusIcon } from 'lucide-react';
 import { useTrainerStore } from '../../store/state';
 import Divider from '../common/Divider';
+import SegmentedControl from '../common/SegmentedControl';
 import ToggleGroup from '../common/ToggleGroup';
+import SwitchButton from '../common/Switch';
 import { NodeSearch } from '../../types/training';
 import { SrsConfig, defaultSrsConfig } from '../../util/srs';
 import './modals.css';
@@ -16,6 +18,7 @@ const SettingsModal: React.FC<{ setSettingsOpen: (b: boolean) => void }> = ({ se
 
   const [draft, setDraft] = useState<NodeSearch>({ ...searchConfig });
   const [srsDraft, setSrsDraft] = useState<SrsConfig>({ ...srsConfig });
+  const [section, setSection] = useState<'display' | 'algorithm'>('algorithm');
 
   const isSearchDirty = draft.algorithm !== searchConfig.algorithm || draft.limit !== searchConfig.limit;
   const isSrsDirty =
@@ -27,95 +30,147 @@ const SettingsModal: React.FC<{ setSettingsOpen: (b: boolean) => void }> = ({ se
 
   return (
     <dialog open className="settings-dialog">
-      <button
-        className="settings-close-btn"
-        aria-label="Close"
-        onClick={() => setSettingsOpen(false)}
-        type="button"
-      >
-        <XIcon />
-      </button>
-
-      <div className="settings-header">
-        <h2>
-          Training Settings
-          <a
-            href="https://github.com/jacokyle01/chessrepeat#spaced-repetition-in-chessrepeat"
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Learn how training settings work"
-            aria-label="Learn how training settings work"
-            className="settings-help-link"
-          >
-            <span className="info-glyph" aria-hidden="true">
-              i
-            </span>
-          </a>
-        </h2>
-        <p>Configure spaced repetition and display preferences.</p>
+      {/* Top bar: back out of the dialog, then the section picker (drawn like
+          the Edit / Learn / Recall picker), and the help link at the end. */}
+      <div className="settings-topbar">
+        <button
+          type="button"
+          className="settings-back-btn"
+          aria-label="Back"
+          title="Back"
+          onClick={() => setSettingsOpen(false)}
+        >
+          <ArrowLeftIcon />
+        </button>
+        <SegmentedControl<'display' | 'algorithm'>
+          className="settings-tabs"
+          ariaLabel="Settings section"
+          value={section}
+          onChange={setSection}
+          options={[
+            { value: 'display', label: 'Display' },
+            { value: 'algorithm', label: 'Algorithm' },
+          ]}
+        />
+        <a
+          href="https://github.com/jacokyle01/chessrepeat#spaced-repetition-in-chessrepeat"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Learn how training settings work"
+          aria-label="Learn how training settings work"
+          className="settings-help-link"
+        >
+          <span className="info-glyph" aria-hidden="true">
+            i
+          </span>
+        </a>
       </div>
-      <Divider label="Next move" />
 
       <div className="settings-body">
-        <ToggleGroup
-          label="Get next by"
-          labels={['Breadth', 'Depth']}
-          selected={draft.algorithm === 'bfs' ? 'Breadth' : 'Depth'}
-          onChange={(val) => setDraft({ ...draft, algorithm: val === 'Breadth' ? 'bfs' : 'dfs' })}
-        />
+        {section === 'display' && (
+          <p className="settings-empty">No display settings yet.</p>
+        )}
 
-        <div className="settings-field">
-          <label>Max moves to consider</label>
-          <div className="settings-stepper">
-            <button onClick={() => setDraft({ ...draft, limit: Math.max(1, draft.limit - 1) })}>-</button>
-            <span className="settings-stepper-value">{draft.limit}</span>
-            <button onClick={() => setDraft({ ...draft, limit: draft.limit + 1 })}>+</button>
-          </div>
-        </div>
+        {section === 'algorithm' && (
+          <>
+            <Divider label="Next move" />
 
-        <Divider label="Memory algorithm" />
+            <div className="settings-row">
+              <span id="settings-next-by-label">Get next by</span>
+              <ToggleGroup
+                className="settings-row-toggle"
+                labels={['Breadth', 'Depth']}
+                selected={draft.algorithm === 'bfs' ? 'Breadth' : 'Depth'}
+                onChange={(val) => setDraft({ ...draft, algorithm: val === 'Breadth' ? 'bfs' : 'dfs' })}
+              />
+            </div>
 
-        <div className="settings-field">
-          <label>Target recall ({Math.round(srsDraft.request_retention * 100)}%)</label>
-          <input
-            type="range"
-            min={0.7}
-            max={0.99}
-            step={0.01}
-            value={srsDraft.request_retention}
-            onChange={(e) => setSrsDraft({ ...srsDraft, request_retention: parseFloat(e.target.value) })}
-          />
-        </div>
+            <div className="settings-row">
+              <span id="settings-limit-label">Max moves to consider</span>
+              {/* Same recessed track as the pickers: − and + either side of
+                  the count, which can also be typed straight in. */}
+              <div className="control-tab settings-row-control settings-stepper" role="group" aria-labelledby="settings-limit-label">
+                <button
+                  type="button"
+                  className="control-tab-btn settings-stepper-btn"
+                  aria-label="Fewer"
+                  disabled={draft.limit <= 1}
+                  onClick={() => setDraft({ ...draft, limit: Math.max(1, draft.limit - 1) })}
+                >
+                  <MinusIcon />
+                </button>
+                <input
+                  className="settings-stepper-value"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  value={draft.limit}
+                  aria-labelledby="settings-limit-label"
+                  onChange={(e) => {
+                    const val = parseInt(e.target.value);
+                    if (!isNaN(val) && val >= 1) setDraft({ ...draft, limit: val });
+                  }}
+                />
+                <button
+                  type="button"
+                  className="control-tab-btn settings-stepper-btn"
+                  aria-label="More"
+                  onClick={() => setDraft({ ...draft, limit: draft.limit + 1 })}
+                >
+                  <PlusIcon />
+                </button>
+              </div>
+            </div>
 
-        <div className="settings-field">
-          <label>Maximum interval (days)</label>
-          <input
-            type="number"
-            min={1}
-            max={36500}
-            value={srsDraft.maximum_interval}
-            onChange={(e) => {
-              const val = parseInt(e.target.value);
-              if (!isNaN(val) && val >= 1) {
-                setSrsDraft({ ...srsDraft, maximum_interval: Math.min(val, 36500) });
-              }
-            }}
-          />
-        </div>
+            <Divider label="Memory algorithm" />
 
-        <ToggleGroup
-          label="Fuzz intervals"
-          labels={['Off', 'On']}
-          selected={srsDraft.enable_fuzz ? 'On' : 'Off'}
-          onChange={(val) => setSrsDraft({ ...srsDraft, enable_fuzz: val === 'On' })}
-        />
+            <div className="settings-field">
+              <label>Target recall ({Math.round(srsDraft.request_retention * 100)}%)</label>
+              <input
+                type="range"
+                min={0.7}
+                max={0.99}
+                step={0.01}
+                value={srsDraft.request_retention}
+                onChange={(e) => setSrsDraft({ ...srsDraft, request_retention: parseFloat(e.target.value) })}
+              />
+            </div>
 
-        <ToggleGroup
-          label="Short-term learning steps"
-          labels={['Off', 'On']}
-          selected={srsDraft.enable_short_term ? 'On' : 'Off'}
-          onChange={(val) => setSrsDraft({ ...srsDraft, enable_short_term: val === 'On' })}
-        />
+            <div className="settings-field">
+              <label>Maximum interval (days)</label>
+              <input
+                type="number"
+                min={1}
+                max={36500}
+                value={srsDraft.maximum_interval}
+                onChange={(e) => {
+                  const val = parseInt(e.target.value);
+                  if (!isNaN(val) && val >= 1) {
+                    setSrsDraft({ ...srsDraft, maximum_interval: Math.min(val, 36500) });
+                  }
+                }}
+              />
+            </div>
+
+            <div className="settings-row">
+              <span id="settings-fuzz-label">Fuzz intervals</span>
+              <SwitchButton
+                aria-labelledby="settings-fuzz-label"
+                checked={srsDraft.enable_fuzz}
+                onChange={(on) => setSrsDraft({ ...srsDraft, enable_fuzz: on })}
+              />
+            </div>
+
+            <div className="settings-row">
+              <span id="settings-short-term-label">Short-term learning steps</span>
+              <SwitchButton
+                aria-labelledby="settings-short-term-label"
+                checked={srsDraft.enable_short_term}
+                onChange={(on) => setSrsDraft({ ...srsDraft, enable_short_term: on })}
+              />
+            </div>
+          </>
+        )}
 
         <div className="settings-dirty-slot">
           <span className={`settings-dirty-notice ${isDirty ? 'is-visible' : ''}`}>

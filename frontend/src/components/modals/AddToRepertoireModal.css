@@ -1,9 +1,10 @@
-/* Import dialog — a PGN paste/upload tab and a JSON-backup restore tab. */
+/* Import dialog — paste/upload a PGN, pick a premade repertoire, or restore a
+   JSON backup. Same top bar, pickers and buttons as the settings dialog. */
 
 /* Stacks above every other modal: it can be opened from the repertoire panel
    while the login prompt is already up.
 
-   Head / scrolling body / pinned footer, capped at the viewport height: the
+   Top bar / scrolling body / pinned footer, capped at the viewport height: the
    PGN tab is tall enough to overflow a short window, and the dialog is
    centered with a transform, so without this the submit button falls off the
    bottom of the screen with no way to scroll to it. */
@@ -22,64 +23,69 @@
   min-height: 0;
 }
 
-.add-rep-head {
+/* ---------- top bar: back arrow + source picker ---------- */
+.add-rep-topbar {
   flex-shrink: 0;
-  padding: 1.5rem;
-  border-bottom: 1px solid var(--c-gray-200);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem 1.5rem 0;
 }
 
+.add-rep-back-btn {
+  flex-shrink: 0;
+  display: flex;
+  padding: 0.375rem;
+  border-radius: 0.375rem;
+  color: var(--c-gray-600);
+  transition: color 150ms, background 150ms;
+}
+
+.add-rep-back-btn:hover {
+  color: var(--c-gray-900);
+  background: var(--c-recessed);
+}
+
+.add-rep-back-btn svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* the picker takes the rest of the bar, an equal share per source */
+.add-rep-tabs.control-tab {
+  flex: 1;
+  display: flex;
+  margin-top: 0;
+}
+
+.add-rep-tabs .segmented-btn {
+  flex: 1;
+  justify-content: center;
+}
+
+/* Every picker in the dialog: text-only hover, darker when active — the same
+   as the Edit / Learn / Recall segments. */
+.add-rep-dialog .segmented-btn:not(.is-active):hover {
+  color: var(--c-gray-800);
+}
+
+.add-rep-dialog .segmented-btn.is-active {
+  color: var(--c-gray-900);
+}
+
+/* ---------- body ---------- */
 /* the only part that scrolls */
 .add-rep-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-}
-
-.add-rep-footer {
-  flex-shrink: 0;
   padding: 1rem 1.5rem;
-  border-top: 1px solid var(--c-gray-200);
-  background: var(--c-surface);
 }
 
-.add-rep-head h2 {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--c-gray-800);
-}
-
-/* ---------- tabs ---------- */
-.add-rep-tabs {
-  display: inline-flex;
-  margin-top: 1rem;
-  padding: 0.25rem;
-  border: 1px solid var(--c-gray-200);
-  border-radius: 0.5rem;
-  background: var(--c-gray-50);
-}
-
-.add-rep-tab {
-  padding: 0.5rem 1rem;
-  border-radius: 0.375rem;
+.add-rep-intro {
+  margin: 0 0 1rem;
   font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--c-gray-600);
-  transition: color 150ms, background-color 150ms;
-}
-
-.add-rep-tab:hover {
-  color: var(--c-gray-900);
-}
-
-.add-rep-tab.is-active {
-  background: var(--c-surface);
-  color: var(--c-gray-900);
-  box-shadow: var(--shadow);
-}
-
-/* ---------- body ---------- */
-.add-rep-body {
-  padding: 1.5rem;
+  color: var(--c-gray-500);
 }
 
 .add-rep-field {
@@ -89,98 +95,147 @@
 .add-rep-field label {
   display: block;
   margin-bottom: 0.5rem;
-  font-size: 1rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--c-gray-700);
 }
 
-.add-rep-name-input {
+/* Text inputs match the settings dialog's fields: hairline border, blue on
+   focus. */
+.add-rep-input {
+  display: block;
   width: 100%;
+  box-sizing: border-box;
   padding: 0.5rem 0.75rem;
-  border: 1px solid var(--c-gray-200);
-  border-radius: 0.25rem;
-  line-height: 1.25;
+  border: 1px solid var(--c-gray-300);
+  border-radius: 0.375rem;
+  background: var(--c-surface);
+  font-family: inherit;
+  font-size: 0.875rem;
   color: var(--c-gray-700);
-  box-shadow: var(--shadow);
-  appearance: none;
+  transition: border-color 150ms, box-shadow 150ms;
 }
 
-.add-rep-name-input:focus {
+.add-rep-input:focus {
   outline: none;
+  border-color: var(--c-brand-blue);
+  box-shadow: 0 0 0 2px rgb(59 130 246 / 0.2);
 }
 
 .add-rep-pgn-input {
-  display: block;
-  width: 100%;
-  padding: 0.75rem;
-  border: 1px solid var(--c-gray-300);
-  border-radius: 0.5rem;
-  font-size: 0.875rem;
-  color: var(--c-gray-700);
-  box-shadow: var(--shadow);
+  resize: vertical;
 }
 
+/* Native file input, its button restyled as a recessed chip like the rest of
+   the dialog's secondary controls. */
 .add-rep-file-input {
-  font-size: 0.875rem;
-}
-
-.add-rep-field .add-rep-file-input {
   margin-top: 0.5rem;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  color: var(--c-gray-500);
 }
 
-/* ---------- "train as" colour picker ---------- */
-.add-rep-train-as {
-  margin-bottom: 1.25rem;
+.add-rep-file-input::file-selector-button {
+  margin-right: 0.625rem;
+  padding: 0.3125rem 0.75rem;
+  border: none;
+  border-radius: 0.375rem;
+  background: var(--c-recessed);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--c-gray-700);
+  cursor: pointer;
+  transition: background 150ms;
 }
 
-.add-rep-train-as > label {
-  display: block;
-  margin-bottom: 0.75rem;
-  font-size: 1rem;
+.add-rep-file-input::file-selector-button:hover {
+  background: var(--c-gray-200);
+}
+
+/* One setting per line: label left, control right (as in settings). */
+.add-rep-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--c-gray-700);
 }
 
-.add-rep-colors {
+/* White / Black: the blue-selected toggle group, at a fixed width so the
+   two options don't squeeze down to their labels. */
+.add-rep-row-toggle {
+  flex-shrink: 0;
+  width: 11rem;
+}
+
+/* ---------- premade list ----------
+   Rows in a hairline-ruled list, like the chapter list; the picked one gets
+   the selected chapter's gray band and a blue edge. */
+.add-rep-premade-list {
   display: flex;
+  flex-direction: column;
+  margin-bottom: 1rem;
+  border: 1px solid var(--c-hairline);
+  border-radius: 0.5rem;
+  overflow: hidden;
 }
 
-.add-rep-color {
-  flex: 1;
+.add-rep-premade {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  border-left: 3px solid transparent;
+  text-align: left;
+  transition: background 150ms;
 }
 
-/* The radio itself is hidden; the sibling span is the visible control and
-   picks up its selected look from :checked. */
-.add-rep-color input {
-  display: none;
+.add-rep-premade + .add-rep-premade {
+  border-top: 1px solid var(--c-hairline);
 }
 
-.add-rep-color-label {
-  display: block;
-  padding: 0.75rem 0;
-  background: var(--c-gray-200);
+.add-rep-premade:hover {
+  background: var(--c-gray-100);
+}
+
+.add-rep-premade.is-selected {
+  border-left-color: var(--c-brand-blue);
+  background: var(--c-gray-100);
+}
+
+.add-rep-premade-king {
+  flex-shrink: 0;
+  display: flex;
+  padding-top: 0.125rem;
   color: var(--c-gray-800);
-  text-align: center;
-  font-size: 1.125rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 150ms, color 150ms;
 }
 
-.add-rep-color:first-child .add-rep-color-label {
-  border-radius: 0.5rem 0 0 0.5rem;
+.add-rep-premade-king svg {
+  width: 1rem;
+  height: 1rem;
 }
 
-.add-rep-color:last-child .add-rep-color-label {
-  border-radius: 0 0.5rem 0.5rem 0;
+.add-rep-premade-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
 }
 
-/* The one fill in the app made of a neutral rather than an accent, so unlike
-   every other filled control this label does track --c-surface: the ramp step
-   under it flips with the theme, and the text has to flip back with it. */
-.add-rep-color input:checked + .add-rep-color-label {
-  background: var(--c-gray-700);
-  color: var(--c-surface);
+.add-rep-premade-name {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--c-gray-800);
+}
+
+.add-rep-premade-desc {
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: var(--c-gray-500);
 }
 
 /* ---------- signed-out notice ---------- */
@@ -220,35 +275,66 @@
   color: var(--c-warn-fg-strong);
 }
 
-/* ---------- submit ---------- */
-.add-rep-submit {
+/* ---------- footer + buttons ---------- */
+.add-rep-footer {
+  flex-shrink: 0;
+  padding: 1rem 1.5rem 1.5rem;
+  background: var(--c-surface);
+}
+
+/* The app's primary fill, the same as settings' Save and the repertoire's
+   add button. */
+.add-rep-primary-btn {
   width: 100%;
-  padding: 0.5rem 1rem;
-  border-radius: 0.25rem;
+  padding: 0.625rem 1rem;
+  border-radius: 0.5rem;
   background: var(--c-brand-blue);
   color: var(--c-on-accent);
-  font-size: 1.125rem;
+  font-family: inherit;
+  font-size: 1rem;
   font-weight: 700;
-  transition: filter 150ms, background-color 150ms;
+  transition: background 150ms;
 }
 
-.add-rep-submit:hover:not(:disabled) {
-  filter: brightness(1.1);
+.add-rep-primary-btn:hover:not(:disabled) {
+  background: var(--c-accent-strong);
 }
 
-.add-rep-submit:disabled {
-  background: var(--c-gray-300);
-  color: var(--c-gray-500);
+.add-rep-primary-btn:disabled {
+  background: var(--c-recessed);
+  color: var(--c-gray-400);
   cursor: not-allowed;
 }
 
-/* ---------- JSON tab ---------- */
-.add-rep-json-intro {
-  margin-bottom: 1rem;
-  font-size: 0.875rem;
-  color: var(--c-gray-500);
+.add-rep-secondary-btn {
+  padding: 0.625rem 1rem;
+  border-radius: 0.5rem;
+  background: var(--c-recessed);
+  color: var(--c-gray-700);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  transition: background 150ms;
 }
 
+.add-rep-secondary-btn:hover {
+  background: var(--c-gray-200);
+}
+
+.add-rep-json-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.add-rep-json-actions .add-rep-secondary-btn {
+  flex: 1;
+}
+
+.add-rep-json-actions .add-rep-primary-btn {
+  flex: 2;
+}
+
+/* ---------- JSON tab ---------- */
 .add-rep-json-status {
   margin-top: 0.75rem;
 }
@@ -292,55 +378,4 @@
   margin-bottom: 0.75rem;
   font-size: 0.875rem;
   color: var(--c-red-600);
-}
-
-.add-rep-json-actions {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.add-rep-clear-btn {
-  flex: 1;
-  padding: 0.5rem 1rem;
-  border: 1px solid var(--c-gray-300);
-  border-radius: 0.25rem;
-  color: var(--c-gray-700);
-  font-weight: 600;
-}
-
-.add-rep-clear-btn:hover {
-  background: var(--c-gray-50);
-}
-
-.add-rep-import-btn {
-  flex: 1;
-  padding: 0.5rem 1rem;
-  border-radius: 0.25rem;
-  background: var(--c-green-600);
-  color: var(--c-on-accent);
-  font-size: 1.125rem;
-  font-weight: 700;
-  transition: background-color 150ms;
-}
-
-.add-rep-import-btn:hover:not(:disabled) {
-  background: var(--c-green-700);
-}
-
-.add-rep-import-btn:disabled {
-  background: var(--c-gray-300);
-  color: var(--c-gray-500);
-  cursor: not-allowed;
-}
-
-.add-rep-import-btn > span {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-}
-
-.add-rep-import-btn svg {
-  width: 1.25rem;
-  height: 1.25rem;
 }

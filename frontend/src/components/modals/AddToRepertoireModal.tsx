@@ -1,25 +1,34 @@
 import React, { useRef, useState } from 'react';
-import { XIcon, UploadIcon, CheckCircle2, TreePalmIcon, TriangleAlertIcon, CloudAlertIcon } from 'lucide-react';
+import { ArrowLeftIcon, CheckCircle2, CloudAlertIcon } from 'lucide-react';
 import { useTrainerStore } from '../../store/state';
+import { useThemeStore } from '../../store/theme';
 import { chapterFromImport, chapterFromPgn } from '../../util/io';
-import { Chapter } from '../../types/training';
 import { useAuthStore } from '../../store/auth';
+import { PREMADE_REPERTOIRES } from '../../data/premadeRepertoires';
+import SegmentedControl from '../common/SegmentedControl';
+import ToggleGroup from '../common/ToggleGroup';
+import { kingFor } from '../repertoire/Repertoire';
 import './modals.css';
 import './AddToRepertoireModal.css';
-// import { importJSON } from '../../util/importJSON'; // <- assume this exists
 
-type ImportTab = 'pgn' | 'json';
+type ImportTab = 'pgn' | 'premade' | 'json';
+type Side = 'white' | 'black';
 
 const AddToRepertoireModal: React.FC = () => {
   const setShowModal = useTrainerStore((s) => s.setShowingAddToRepertoireMenu);
   const addNewChapter = useTrainerStore((s) => s.addNewChapter);
+  const isDark = useThemeStore((s) => s.theme === 'dark');
 
   const [tab, setTab] = useState<ImportTab>('pgn');
 
   // PGN refs/state
-  const [selectedColor, setSelectedColor] = useState<'white' | 'black' | undefined>(undefined);
+  const [selectedColor, setSelectedColor] = useState<Side | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const pgnRef = useRef<HTMLTextAreaElement>(null);
+
+  // Premade state
+  const [premadeId, setPremadeId] = useState<string | null>(null);
+  const premade = PREMADE_REPERTOIRES.find((r) => r.id === premadeId);
 
   // JSON refs/state
   const jsonFileRef = useRef<HTMLInputElement>(null);
@@ -54,6 +63,11 @@ const AddToRepertoireModal: React.FC = () => {
     if (jsonFileRef.current) jsonFileRef.current.value = '';
   };
 
+  const close = () => {
+    resetJsonState();
+    setShowModal(false);
+  };
+
   const handleSubmitPgn = (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -64,6 +78,15 @@ const AddToRepertoireModal: React.FC = () => {
     const chapter = chapterFromPgn(pgn, color, name);
     // chapterFromPgn alerts and returns null on a parse error; keep the
     // modal open so the user can fix the PGN rather than silently closing.
+    if (!chapter) return;
+    addNewChapter(chapter);
+    setShowModal(false);
+  };
+
+  const handleSubmitPremade = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!premade) return;
+    const chapter = chapterFromPgn(premade.pgn, premade.trainAs, premade.name);
     if (!chapter) return;
     addNewChapter(chapter);
     setShowModal(false);
@@ -134,12 +157,7 @@ const AddToRepertoireModal: React.FC = () => {
     setIsImportingJson(true);
 
     try {
-      // assume this restores repertoire / chapters internally
-      // (or returns chapters that you add—either way, you said it exists)
       const parsed = JSON.parse(trimmed);
-      console.log('Chapters', parsed);
-
-      console.log('pars', parsed.chapters);
       for (const chapter of parsed.chapters) {
         // Assign a fresh uuid so imported chapters never collide with
         // existing ones (exports strip the uuid).
@@ -153,118 +171,127 @@ const AddToRepertoireModal: React.FC = () => {
       setIsImportingJson(false);
     }
   };
+
   return (
     <dialog open className="modal-dialog modal-dialog-lg add-rep-dialog">
-      {/* Close button */}
-      <button
-        className="modal-close-puck"
-        aria-label="Close"
-        onClick={() => {
-          resetJsonState();
-          setShowModal(false);
-        }}
-        type="button"
-      >
-        <XIcon />
-      </button>
-
-      {/* Heading + Tabs */}
-      <div className="add-rep-head">
-        <h2>Add to Repertoire</h2>
-
-        <div className="add-rep-tabs">
-          <button
-            type="button"
-            onClick={() => setTab('pgn')}
-            className={`add-rep-tab ${tab === 'pgn' ? 'is-active' : ''}`}
-          >
-            PGN
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('json')}
-            className={`add-rep-tab ${tab === 'json' ? 'is-active' : ''}`}
-          >
-            JSON
-          </button>
-        </div>
+      {/* Top bar, the same as the settings dialog: back out, then the source
+          picker drawn like the Edit / Learn / Recall picker. */}
+      <div className="add-rep-topbar">
+        <button type="button" className="add-rep-back-btn" aria-label="Back" title="Back" onClick={close}>
+          <ArrowLeftIcon />
+        </button>
+        <SegmentedControl<ImportTab>
+          className="add-rep-tabs"
+          ariaLabel="Import from"
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: 'pgn', label: 'PGN' },
+            { value: 'premade', label: 'Premade' },
+            { value: 'json', label: 'Backup' },
+          ]}
+        />
       </div>
 
-      {/* Body — scrolls under the head, with the submit pinned below it so the
-          primary action stays reachable on short viewports. */}
-      {tab === 'pgn' ? (
+      {/* Body — scrolls under the top bar, with the submit pinned below it so
+          the primary action stays reachable on short viewports. */}
+      {tab === 'pgn' && (
         <form onSubmit={handleSubmitPgn} className="add-rep-form">
           <div className="add-rep-body">
-            {/* Name */}
             <div className="add-rep-field">
-              <label>Name</label>
-              <input id="name" ref={nameRef} className="add-rep-name-input" />
+              <label htmlFor="add-rep-name">Name</label>
+              <input id="add-rep-name" ref={nameRef} className="add-rep-input" placeholder="e.g. Sicilian Najdorf" />
             </div>
 
-            {/* PGN */}
             <div className="add-rep-field">
-              <label>PGN</label>
+              <label htmlFor="add-rep-pgn">PGN</label>
               <textarea
-                id="pgn"
+                id="add-rep-pgn"
                 ref={pgnRef}
                 rows={4}
-                placeholder={'Enter PGN...\nex. 1. d4 d5 2. c4 c6'}
-                className="add-rep-pgn-input"
+                placeholder={'Paste PGN…\ne.g. 1. d4 d5 2. c4 c6'}
+                className="add-rep-input add-rep-pgn-input"
               />
               <input
-                id="fileInput"
                 type="file"
                 accept=".txt,.pgn"
                 onChange={handlePgnFileChange}
                 className="add-rep-file-input"
+                aria-label="Upload a PGN file"
               />
             </div>
 
-            {/* Train As */}
-            <div className="add-rep-train-as">
-              <label>Train as</label>
-              <div className="add-rep-colors">
-                <label className="add-rep-color">
-                  <input
-                    id="colorWhite"
-                    type="radio"
-                    name="color"
-                    value="white"
-                    onChange={() => setSelectedColor('white')}
-                  />
-                  <span className="add-rep-color-label">White</span>
-                </label>
-                <label className="add-rep-color">
-                  <input
-                    id="colorBlack"
-                    type="radio"
-                    name="color"
-                    value="black"
-                    onChange={() => setSelectedColor('black')}
-                  />
-                  <span className="add-rep-color-label">Black</span>
-                </label>
-              </div>
+            <div className="add-rep-row">
+              <span>Train as</span>
+              <ToggleGroup
+                className="add-rep-row-toggle"
+                labels={['White', 'Black']}
+                selected={selectedColor === 'white' ? 'White' : selectedColor === 'black' ? 'Black' : ''}
+                onChange={(val) => setSelectedColor(val === 'White' ? 'white' : 'black')}
+              />
             </div>
             {!isLoggedIn && <SignedOutNotice />}
           </div>
 
           <div className="add-rep-footer">
-            <button type="submit" disabled={!selectedColor} className="add-rep-submit">
+            <button type="submit" disabled={!selectedColor} className="add-rep-primary-btn">
               Add to repertoire
             </button>
           </div>
         </form>
-      ) : (
+      )}
+
+      {tab === 'premade' && (
+        <form onSubmit={handleSubmitPremade} className="add-rep-form">
+          <div className="add-rep-body">
+            <p className="add-rep-intro">Start from a ready-made opening. You can edit it once it's added.</p>
+
+            <div className="add-rep-premade-list" role="radiogroup" aria-label="Premade repertoires">
+              {PREMADE_REPERTOIRES.map((r) => {
+                const King = kingFor(r.trainAs, isDark);
+                const isSelected = r.id === premadeId;
+                return (
+                  <button
+                    key={r.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    onClick={() => setPremadeId(r.id)}
+                    className={`add-rep-premade ${isSelected ? 'is-selected' : ''}`}
+                  >
+                    <span className="add-rep-premade-king" title={`Trained as ${r.trainAs}`}>
+                      <King />
+                    </span>
+                    <span className="add-rep-premade-text">
+                      <span className="add-rep-premade-name">{r.name}</span>
+                      <span className="add-rep-premade-desc">{r.description}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {!isLoggedIn && <SignedOutNotice />}
+          </div>
+
+          <div className="add-rep-footer">
+            <button type="submit" disabled={!premade} className="add-rep-primary-btn">
+              {premade ? `Add ${premade.name}` : 'Pick a repertoire'}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {tab === 'json' && (
         <form onSubmit={handleImportJson} className="add-rep-form">
           <div className="add-rep-body">
-            <p className="add-rep-json-intro">
-              Import a JSON file of a repertoire or chapter that you've previously downloaded.{' '}
+            <p className="add-rep-intro">
+              Restore a repertoire or chapter you've previously downloaded as JSON.
             </p>
 
             <div className="add-rep-field">
-              <label>File (.json)</label>
+              <label htmlFor="add-rep-json">File (.json)</label>
               <input
+                id="add-rep-json"
                 ref={jsonFileRef}
                 type="file"
                 accept="application/json,.json"
@@ -278,9 +305,7 @@ const AddToRepertoireModal: React.FC = () => {
                   <div className="add-rep-json-loaded">
                     <CheckCircle2 />
                     <strong>Loaded</strong>
-                    {jsonFilename ? (
-                      <span className="add-rep-json-filename">— {jsonFilename}</span>
-                    ) : null}
+                    {jsonFilename ? <span className="add-rep-json-filename">— {jsonFilename}</span> : null}
                   </div>
                 ) : (
                   <div className="add-rep-json-idle">No file loaded yet.</div>
@@ -292,23 +317,13 @@ const AddToRepertoireModal: React.FC = () => {
             {!isLoggedIn && <SignedOutNotice />}
           </div>
 
-          <div className="add-rep-footer">
-            <div className="add-rep-json-actions">
-              <button type="button" onClick={resetJsonState} className="add-rep-clear-btn">
-                Clear
-              </button>
-
-              <button
-                type="submit"
-                disabled={isImportingJson || !jsonLoaded}
-                className="add-rep-import-btn"
-              >
-                <span>
-                  <UploadIcon />
-                  {isImportingJson ? 'Importing...' : 'Import'}
-                </span>
-              </button>
-            </div>
+          <div className="add-rep-footer add-rep-json-actions">
+            <button type="button" onClick={resetJsonState} className="add-rep-secondary-btn">
+              Clear
+            </button>
+            <button type="submit" disabled={isImportingJson || !jsonLoaded} className="add-rep-primary-btn">
+              {isImportingJson ? 'Importing…' : 'Import'}
+            </button>
           </div>
         </form>
       )}

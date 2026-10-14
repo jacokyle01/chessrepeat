@@ -35,3 +35,34 @@
 .pgn-control-btn:disabled {
   visibility: hidden;
 }
+
+/* ---------- inline copy in the row under the board (phones) ----------
+   One recessed track of borderless buttons, matching the Edit/Learn/Recall and
+   settings pills either side of it, and tight enough that all three fit in a
+   phone's width. Hidden everywhere but there. */
+.control-tab.pgn-control-inline {
+  display: none;
+}
+
+@media (max-width: 767.98px) {
+  .control-tab.pgn-control-inline {
+    display: inline-flex;
+  }
+}
+
+.pgn-control-inline .pgn-control-btn {
+  padding: 0.375rem 0.3125rem;
+  background: transparent;
+}
+
+.pgn-control-inline .pgn-control-btn:hover:not(:disabled) {
+  background: var(--c-surface);
+}
+
+/* In the row, a hidden arrow would leave an empty grey track (at the start of
+   a learn/recall move both are disabled), so disabled ones dim instead. */
+.pgn-control-inline .pgn-control-btn:disabled {
+  visibility: visible;
+  opacity: 0.3;
+  cursor: default;
+}

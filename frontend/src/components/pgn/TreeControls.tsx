@@ -8,7 +8,14 @@ import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight } from 'lucide-rea
 import { useTrainerStore } from '../../store/state';
 import { firstMove as first, lastMove as last, nextMove as next, prevMove as prev } from '../../util/navigation';
 import './TreeControls.css';
-const PgnControls = () => {
+/**
+ * `inline` is the phone copy that sits in the row under the board, between
+ * Edit/Learn/Recall and the settings pill, in place of the bar under the move
+ * tree. It's a plain recessed track like its neighbours rather than the bar's
+ * separate chips, and only steps back and forward — first / last don't earn
+ * their room on a phone.
+ */
+const PgnControls = ({ inline = false }: { inline?: boolean }) => {
   const selectedPath = useTrainerStore().selectedPath || '';
   const selectedNode = useTrainerStore().selectedNode;
 
@@ -21,22 +28,27 @@ const PgnControls = () => {
     trainingMethod === 'edit' ? !selectedNode?.children?.[0] : selectedPath.length >= trainingPath.length;
 
   return (
-    <div id="pgn-control" className="control-tab">
-      <button
-        onClick={first}
-        disabled={atStart}
-        aria-label="First move"
-        className="control-tab-btn pgn-control-btn"
-      >
-        <ChevronFirst size={20} />
-      </button>
+    <div
+      id={inline ? undefined : 'pgn-control'}
+      className={`control-tab ${inline ? 'pgn-control-inline' : ''}`}
+    >
+      {!inline && (
+        <button
+          onClick={first}
+          disabled={atStart}
+          aria-label="First move"
+          className="control-tab-btn pgn-control-btn"
+        >
+          <ChevronFirst size={20} />
+        </button>
+      )}
       <button
         onClick={prev}
         disabled={atStart}
         aria-label="Previous move"
         className="control-tab-btn pgn-control-btn"
       >
-        <ChevronLeft size={20} />
+        <ChevronLeft size={inline ? 18 : 20} />
       </button>
       <button
         onClick={next}
@@ -44,16 +56,18 @@ const PgnControls = () => {
         aria-label="Next move"
         className="control-tab-btn pgn-control-btn"
       >
-        <ChevronRight size={20} />
+        <ChevronRight size={inline ? 18 : 20} />
       </button>
-      <button
-        onClick={last}
-        disabled={atEnd}
-        aria-label="Last move"
-        className="control-tab-btn pgn-control-btn"
-      >
-        <ChevronLast size={20} />
-      </button>
+      {!inline && (
+        <button
+          onClick={last}
+          disabled={atEnd}
+          aria-label="Last move"
+          className="control-tab-btn pgn-control-btn"
+        >
+          <ChevronLast size={20} />
+        </button>
+      )}
     </div>
   );
 };

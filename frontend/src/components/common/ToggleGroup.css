@@ -3,6 +3,11 @@
   margin-bottom: 1rem;
 }
 
+/* in a row beside its own label: no stacking margin of its own */
+.toggle-group.is-unlabelled {
+  margin-bottom: 0;
+}
+
 .toggle-group-label {
   display: block;
   margin-bottom: 0.25rem;

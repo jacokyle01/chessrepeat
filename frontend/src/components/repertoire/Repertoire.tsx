@@ -23,10 +23,13 @@ import { useStore } from 'zustand';
 import { useTrainerStore } from '../../store/state';
 import DownloadModal from '../modals/DownloadModal';
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Chapter } from '../../types/training';
 import { useAuthStore } from '../../store/auth';
 import { useThemeStore } from '../../store/theme';
 import { viewUserRepertoire } from '../../services/collaborators';
+import ProgressBreakdown, { progressSlices } from '../common/ProgressBreakdown';
+import { useMediaQuery, PHONE_QUERY } from '../../hooks/useMediaQuery';
 import './Repertoire.css';
 
 // Which king glyph stands for a side, given the color the glyph is drawn in.
@@ -37,10 +40,66 @@ import './Repertoire.css';
 // the ink is dark, so filled = black and outline = white. Invert the page and
 // the ink goes light, so the same two glyphs now say the opposite thing —
 // hence the swap rather than a second icon set.
-const kingFor = (side: 'white' | 'black', isDark: boolean) =>
+export const kingFor = (side: 'white' | 'black', isDark: boolean) =>
   (side === 'black') !== isDark ? FaChessKing : FaRegChessKing;
 
-export const ChapterRow = ({ entry, index }) => {
+const ringLabel = (entry: Chapter) =>
+  `${entry.unseenCount} to learn, ${entry.lastDueCount} due of ${entry.enabledCount} moves`;
+
+// Roughly the compact card's width, to decide whether it fits to the right.
+const RING_TOOLTIP_WIDTH = 200;
+
+/**
+ * The chapter's learn / due split as a small ring, with the same breakdown the
+ * board's progress bar shows on hover. The card is portalled to <body> and
+ * placed from the ring's rect: inside the list it would be clipped by the
+ * scroll container. It opens to the ring's right, or its left when there's no
+ * room.
+ */
+const ChapterRing = ({ entry }: { entry: Chapter }) => {
+  const [anchor, setAnchor] = useState<DOMRect | null>(null);
+  const label = ringLabel(entry);
+
+  // the rect goes stale as soon as the list scrolls, so drop the card then
+  useEffect(() => {
+    if (!anchor) return;
+    const hide = () => setAnchor(null);
+    window.addEventListener('scroll', hide, true);
+    return () => window.removeEventListener('scroll', hide, true);
+  }, [anchor]);
+
+  const right = anchor && anchor.right + RING_TOOLTIP_WIDTH + 8 < window.innerWidth;
+
+  return (
+    <>
+      <span
+        className="chapter-ring"
+        style={progressSlices(entry)}
+        role="img"
+        aria-label={label}
+        onMouseEnter={(e) => setAnchor(e.currentTarget.getBoundingClientRect())}
+        onMouseLeave={() => setAnchor(null)}
+      />
+      {anchor &&
+        createPortal(
+          <div
+            className={`chapter-ring-tooltip progress-card is-compact ${right ? 'is-right' : 'is-left'}`}
+            style={
+              {
+                '--anchor-x': `${right ? anchor.right : anchor.left}px`,
+                '--anchor-y': `${anchor.top + anchor.height / 2}px`,
+              } as React.CSSProperties
+            }
+          >
+            <ProgressBreakdown counts={entry} compact />
+          </div>,
+          document.body,
+        )}
+    </>
+  );
+};
+
+export const ChapterRow = ({ entry, index, onChosen }: { entry: Chapter; index: number; onChosen?: () => void }) => {
   const isDark = useThemeStore((s) => s.theme === 'dark');
   const setSelectedChapterId = useStore(useTrainerStore, (s) => s.setSelectedChapterId);
   const clearChapterContext = useTrainerStore((s) => s.clearChapterContext);
@@ -55,7 +114,6 @@ export const ChapterRow = ({ entry, index }) => {
   const [view, setView] = useState<'closed' | 'menu' | 'rename' | 'delete'>('closed');
   const [draftName, setDraftName] = useState('');
   const [renameError, setRenameError] = useState<string | null>(null);
-  const meta = entry;
   const name = entry.name;
   const isSelected = selectedChapterId === entry.uuid;
   const isOpen = view !== 'closed';
@@ -68,6 +126,7 @@ export const ChapterRow = ({ entry, index }) => {
     setSelectedChapterId(entry.uuid);
     clearChapterContext();
     updateDueCounts();
+    onChosen?.();
   };
 
   const closeMenu = () => {
@@ -139,24 +198,11 @@ export const ChapterRow = ({ entry, index }) => {
 
           <h3 className="chapter-title">
             <span className={`chapter-name ${isSelected ? 'is-selected' : ''}`}>{name}</span>
-            <span className="chapter-size">
-              {meta.enabledCount} move{meta.enabledCount === 1 ? '' : 's'}
-            </span>
+            {/* Learn / due shares in the same two blues as the progress bar
+                above the board. The move total lives in its hover card. */}
+            <ChapterRing entry={entry} />
           </h3>
 
-          {/* counts only — the color says which is which, the same way the
-              progress bar above the board does */}
-          {entry.unseenCount > 0 && (
-            <button className="chapter-count chapter-count-unseen" title={`Learn ${entry.unseenCount} moves`}>
-              {entry.unseenCount}
-            </button>
-          )}
-
-          {entry.lastDueCount > 0 && (
-            <button className="chapter-count chapter-count-due" title={`Recall ${entry.lastDueCount} moves`}>
-              {entry.lastDueCount}
-            </button>
-          )}
 
           <div className="chapter-menu" onClick={(e) => e.stopPropagation()}>
             <button
@@ -246,7 +292,13 @@ type RepertoireProps = {
   onOpenCollaborators?: () => void;
 };
 
-const Repertoire: React.FC<RepertoireProps> = ({ onOpenCollaborators }) => {
+type PanelProps = RepertoireProps & {
+  /** Set when the panel is the phone picker's modal: the header's book icon
+      becomes a back arrow that closes it, and choosing a chapter closes it. */
+  onClose?: () => void;
+};
+
+const RepertoirePanel: React.FC<PanelProps> = ({ onOpenCollaborators, onClose }) => {
   const whiteEntries: Chapter[] = [];
   const blackEntries: Chapter[] = [];
 
@@ -268,7 +320,7 @@ const Repertoire: React.FC<RepertoireProps> = ({ onOpenCollaborators }) => {
   });
 
   return (
-    <div id="repertoire" className="repertoire-card">
+    <div id="repertoire" className={`repertoire-card ${onClose ? 'is-picker' : ''}`}>
       {/* fixed header */}
       <div className="panel-header">
         {viewingOther && authUsername ? (
@@ -277,6 +329,16 @@ const Repertoire: React.FC<RepertoireProps> = ({ onOpenCollaborators }) => {
             onClick={() => void viewUserRepertoire(authUsername)}
             aria-label="Back to my repertoire"
             title="Back to my repertoire"
+            className="panel-icon repertoire-back-btn"
+          >
+            <ArrowLeftIcon />
+          </button>
+        ) : onClose ? (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Back"
+            title="Back"
             className="panel-icon repertoire-back-btn"
           >
             <ArrowLeftIcon />
@@ -347,13 +409,84 @@ const Repertoire: React.FC<RepertoireProps> = ({ onOpenCollaborators }) => {
             king, so the white chapters simply come first. */}
         <div className="repertoire-group">
           {[...whiteEntries, ...blackEntries].map((entry, index) => (
-            <ChapterRow key={entry.uuid} entry={entry} index={index} />
+            <ChapterRow key={entry.uuid} entry={entry} index={index} onChosen={onClose} />
           ))}
         </div>
       </div>
 
       {isDownloadOpen && <DownloadModal onClose={() => setIsDownloadOpen(false)} />}
     </div>
+  );
+};
+
+/**
+ * The repertoire panel. On phones it collapses to a single bar naming the
+ * selected chapter; tapping it opens the full panel as a modal to choose
+ * another (or add, download, share, rename, delete).
+ */
+const Repertoire: React.FC<RepertoireProps> = (props) => {
+  const isPhone = useMediaQuery(PHONE_QUERY);
+  const [pickerOpen, setPickerOpen] = useState(false);
+
+  // leaving the phone layout with the picker up would strand it open
+  useEffect(() => {
+    if (!isPhone) setPickerOpen(false);
+  }, [isPhone]);
+
+  useEffect(() => {
+    if (!pickerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPickerOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [pickerOpen]);
+
+  if (!isPhone) return <RepertoirePanel {...props} />;
+
+  return (
+    <>
+      <CurrentChapterBar onOpen={() => setPickerOpen(true)} />
+      {pickerOpen && (
+        <div className="modal-scrim repertoire-picker-scrim" onClick={() => setPickerOpen(false)}>
+          <div className="repertoire-picker" onClick={(e) => e.stopPropagation()}>
+            <RepertoirePanel {...props} onClose={() => setPickerOpen(false)} />
+          </div>
+        </div>
+      )}
+    </>
+  );
+};
+
+/** Phone stand-in for the panel: the selected chapter, tap to choose another. */
+const CurrentChapterBar = ({ onOpen }: { onOpen: () => void }) => {
+  const isDark = useThemeStore((s) => s.theme === 'dark');
+  const repertoire = useTrainerStore((s) => s.repertoire);
+  const selectedChapterId = useTrainerStore((s) => s.selectedChapterId);
+  const chapter = repertoire.find((c) => c.uuid === selectedChapterId);
+  const SideKing = chapter ? kingFor(chapter.trainAs, isDark) : null;
+
+  return (
+    <button type="button" className="repertoire-current" onClick={onOpen} aria-haspopup="dialog">
+      <span className="panel-icon">
+        <BookOpenIcon />
+      </span>
+      <span className="repertoire-current-text">
+        <span className="panel-subtitle">
+          Repertoire · {repertoire.length} chapter{repertoire.length === 1 ? '' : 's'}
+        </span>
+        <span className="repertoire-current-name">
+          {SideKing && (
+            <span className="chapter-side" title={`Trained as ${chapter!.trainAs}`}>
+              <SideKing />
+            </span>
+          )}
+          <span className="repertoire-current-title">{chapter ? chapter.name : 'No chapter selected'}</span>
+          {chapter && <ChapterRing entry={chapter} />}
+        </span>
+      </span>
+      <ChevronRightIcon className="repertoire-current-chevron" />
+    </button>
   );
 };
 

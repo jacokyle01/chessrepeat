@@ -254,6 +254,55 @@
   }
 }
 
+/* ---- phone header ----
+   Below the two-column layout the bar is one short row: everything centered
+   on a single axis instead of bottom-aligned (the per-leaf margin nudges above
+   only line up at desktop sizes), less air above and below, and side padding
+   so the wordmark isn't flush with the screen edge. Done as a media query, not
+   in the container block, because it has to restyle #header itself. */
+@media (max-width: 767.98px) {
+  #header {
+    align-items: center;
+    margin-top: 0.125rem;
+    padding: 0 0.75rem;
+  }
+
+  #header .header-auth,
+  #header .header-actions {
+    align-items: center;
+  }
+
+  #header .logo-wrap,
+  #header .header-identity,
+  #header .header-link,
+  #header .header-peers {
+    margin-bottom: 0;
+  }
+
+  #header .header-identity,
+  #header .header-peers {
+    padding: 0.25rem;
+  }
+
+  /* Every icon the same size so they sit as one even row. */
+  #header .header-link svg,
+  #header .header-user svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  /* The sign-in label is the only text kept in the bar; at the header's
+     scaled-up font-size it outweighed the wordmark. */
+  #header .header-signin {
+    font-size: 0.8125rem;
+  }
+
+  #header .header-avatar {
+    height: 1.25rem;
+    width: 1.25rem;
+  }
+}
+
 /* ---------- main grid ---------- */
 .app-main {
   flex: 1;
@@ -529,6 +578,9 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
+  /* query container: chessrepeat.css shrinks the header buttons when narrow */
+  container-type: inline-size;
+  container-name: pgn-card;
   background: var(--c-surface);
   border-radius: 0.75rem;
   border: var(--border-w) solid var(--c-line);
@@ -551,6 +603,17 @@
   overflow-y: auto;
 }
 
+/* On phones the tree gets a fixed height rather than growing to its content,
+   so the card doesn't jump when the edit-mode move options (or the comment
+   editor) dock in under the moves: they take their room from the tree, which
+   scrolls inside it (`.tree-body`). The wider layouts size it from the grid. */
+@media (max-width: 767.98px) {
+  .pgn-tree-scroll {
+    height: 30vh;
+    overflow: hidden;
+  }
+}
+
 /* repertoire panel */
 .area-repertoire {
   display: flex;
@@ -560,6 +623,19 @@
      long chapter lists. Never shorter than a quarter of the viewport. */
   min-height: 25vh;
   max-height: 100%;
+}
+
+/* On phones the panel is just the current-chapter bar (the full list opens
+   in a modal), so the slot sizes to it instead of holding a quarter screen.
+   The min-height has to be `auto`, not 0: the phone grid is a scroll
+   container whose rows overflow it, so each row only gets its items'
+   *minimum* size — 0 would collapse the row under the bar. */
+@media (max-width: 767.98px) {
+  .area-repertoire {
+    min-height: auto;
+    max-height: none;
+    overflow: visible;
+  }
 }
 
 /* schedule */
