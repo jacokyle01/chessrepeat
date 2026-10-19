@@ -3,7 +3,7 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 type Option<T extends string> = { value: T; label: string; icon?: React.ReactNode };
 
 /**
- * A row of mutually exclusive segments drawn like the Edit / Learn / Recall
+ * A row of mutually exclusive segments drawn like the Study / Edit
  * picker under the board: the recessed .control-tab track with the selected
  * segment raised out of it as a white chip that slides between segments. The
  * chip is measured off the active button's box, so it follows any width.

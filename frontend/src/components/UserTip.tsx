@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { useTrainerStore } from '../store/state';
 import {
   GraduationCapIcon,
@@ -8,6 +8,10 @@ import {
   XIcon,
 } from 'lucide-react';
 import { Explorer } from './Explorer';
+import { Chapter } from '../types/training';
+import { forEachNode } from '../util/tree';
+import { userCard } from '../util/userCard';
+import { formatDuration } from '../util/time';
 import './UserTip.css';
 
 type TipAction = {
@@ -72,10 +76,72 @@ const Unselected = () => (
   <Tip
     icon={<MousePointer />}
     title="No training mode selected"
-    description="Click Learn or Recall to start training"
+    description="Click Study to start training"
     descriptionClassName="tip-description-small"
   />
 );
+
+// When the chapter's next card falls due, or null if no enabled move has one.
+const nextDueAt = (chapter: Chapter): number | null => {
+  let next: number | null = null;
+  forEachNode(chapter.root, (node) => {
+    if (!node.data.enabled) return;
+    const card = userCard(node.data);
+    if (!card) return;
+    const due = new Date(card.due).getTime();
+    if (next === null || due < next) next = due;
+  });
+  return next;
+};
+
+// Longest wait we'll hold a timer for; past this the tip just says when.
+const MAX_WAKE_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Study has run dry: say when the next move falls due, and pick it up on its
+ * own once it does so the board doesn't sit idle.
+ */
+const NothingToStudy = ({ chapter }: { chapter: Chapter }) => {
+  const setNextTrainable = useTrainerStore((s) => s.setNextTrainablePosition);
+  const updateDueCounts = useTrainerStore((s) => s.updateDueCounts);
+  const [now, setNow] = useState(() => Date.now());
+  const next = nextDueAt(chapter);
+
+  // keep the "in N min" current
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    if (next === null) return;
+    const wait = next - Date.now();
+    if (wait > MAX_WAKE_MS) return;
+    const id = setTimeout(() => {
+      updateDueCounts();
+      setNextTrainable();
+    }, Math.max(wait, 0) + 500);
+    return () => clearTimeout(id);
+  }, [next, setNextTrainable, updateDueCounts]);
+
+  return (
+    <Tip
+      icon={<XIcon />}
+      iconClassName="tip-icon-small"
+      title="Nothing left to study"
+      description={
+        next === null
+          ? 'Try modifying settings'
+          : next <= now
+            ? // due already, but deeper than the search reaches
+              'Due moves are past "Max moves to consider" — raise it in settings'
+            : `Next move due in ${formatDuration((next - now) / 1000)}`
+      }
+      titleClassName="tip-title-muted"
+      descriptionClassName="tip-description-small"
+    />
+  );
+};
 
 export const UserTip = () => {
   const { userTip, repertoire, selectedChapterId, trainingMethod, trainableContext, lastGuess } =
@@ -116,16 +182,7 @@ export const UserTip = () => {
         />
       );
     case 'empty':
-      return (
-        <Tip
-          icon={<XIcon />}
-          iconClassName="tip-icon-small"
-          title={`No more moves to ${trainingMethod}`}
-          description="Try switching the training mode or modifying settings"
-          titleClassName="tip-title-muted"
-          descriptionClassName="tip-description-small"
-        />
-      );
+      return <NothingToStudy chapter={chapter} />;
     case 'alternate':
       return (
         <Tip

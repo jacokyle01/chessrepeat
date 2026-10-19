@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
-import { DownloadIcon, XIcon } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ArrowLeftIcon } from 'lucide-react';
 import { useTrainerStore } from '../../store/state';
 import { pgnFromChapter, pgnFromRepertoire } from '../../util/training';
 import { downloadTextFile, repertoireAsJson } from '../../util/io';
+import ToggleGroup from '../common/ToggleGroup';
 import './modals.css';
 import './DownloadModal.css';
 
@@ -21,20 +22,28 @@ const DownloadModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const canDownloadRepertoire = repertoire.length > 0;
   const canDownload = scope === 'repertoire' ? canDownloadRepertoire : canDownloadChapter;
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const filename = `${scope === 'chapter' && chapter ? chapter.name : 'repertoire'}.${format}`;
+
   const download = () => {
     if (!canDownload) return;
 
     if (scope === 'chapter' && chapter) {
       if (format === 'pgn') {
-        downloadTextFile(pgnFromChapter(chapter), `${chapter.name}.pgn`, 'application/x-chess-pgn');
+        downloadTextFile(pgnFromChapter(chapter), filename, 'application/x-chess-pgn');
       } else {
-        downloadTextFile(repertoireAsJson([chapter]), `${chapter.name}.json`, 'application/json');
+        downloadTextFile(repertoireAsJson([chapter]), filename, 'application/json');
       }
     } else if (scope === 'repertoire') {
       if (format === 'pgn') {
-        downloadTextFile(pgnFromRepertoire(repertoire), 'repertoire.pgn', 'application/x-chess-pgn');
+        downloadTextFile(pgnFromRepertoire(repertoire), filename, 'application/x-chess-pgn');
       } else {
-        downloadTextFile(repertoireAsJson(repertoire), 'repertoire.json', 'application/json');
+        downloadTextFile(repertoireAsJson(repertoire), filename, 'application/json');
       }
     }
 
@@ -43,96 +52,74 @@ const DownloadModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
   return (
     <div className="modal-scrim" onClick={onClose}>
-      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-card-header">
-          <h2>Download</h2>
-          <button type="button" onClick={onClose} className="modal-close-x">
-            <XIcon size={18} />
+      <div
+        className="modal-card modal-card-md download-card"
+        role="dialog"
+        aria-labelledby="download-title"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Top bar, the same as the settings and add dialogs. */}
+        <div className="download-topbar">
+          <button
+            type="button"
+            className="download-back-btn"
+            aria-label="Back"
+            title="Back"
+            onClick={onClose}
+          >
+            <ArrowLeftIcon />
           </button>
+          <span id="download-title" className="download-title">
+            Download
+          </span>
         </div>
 
-        <div className="modal-card-body">
-          <fieldset>
-            <legend className="modal-section-label">Scope</legend>
-            <div className="download-options">
-              <ScopeOption
-                label="Repertoire"
-                sublabel={`${repertoire.length} chapter${repertoire.length !== 1 ? 's' : ''}`}
-                selected={scope === 'repertoire'}
-                disabled={!canDownloadRepertoire}
-                onClick={() => setScope('repertoire')}
-              />
-              <ScopeOption
-                label="Chapter"
-                sublabel={chapter?.name || 'none'}
-                selected={scope === 'chapter'}
-                disabled={!canDownloadChapter}
-                onClick={() => setScope('chapter')}
-              />
-            </div>
-          </fieldset>
+        <div className="download-body">
+          <div className="download-row">
+            <span className="download-row-text">
+              <span>Download</span>
+              <span className="download-row-hint">
+                {scope === 'chapter'
+                  ? chapter?.name || 'No chapter selected'
+                  : `${repertoire.length} chapter${repertoire.length !== 1 ? 's' : ''}`}
+              </span>
+            </span>
+            <ToggleGroup
+              className="download-row-toggle"
+              labels={['Repertoire', 'Chapter']}
+              selected={scope === 'chapter' ? 'Chapter' : 'Repertoire'}
+              disabledLabels={[
+                ...(canDownloadRepertoire ? [] : ['Repertoire']),
+                ...(canDownloadChapter ? [] : ['Chapter']),
+              ]}
+              onChange={(val) => setScope(val === 'Chapter' ? 'chapter' : 'repertoire')}
+            />
+          </div>
 
-          <fieldset>
-            <legend className="modal-section-label">Format</legend>
-            <div className="download-options">
-              <FormatOption
-                label="JSON"
-                sublabel="Chessrepeat format"
-                selected={format === 'json'}
-                onClick={() => setFormat('json')}
-              />
-              <FormatOption
-                label="PGN"
-                sublabel="Standard chess"
-                selected={format === 'pgn'}
-                onClick={() => setFormat('pgn')}
-              />
-            </div>
-          </fieldset>
+          <div className="download-row">
+            <span className="download-row-text">
+              <span>Format</span>
+              <span className="download-row-hint">
+                {format === 'json' ? 'Keeps training progress' : 'Moves only'}
+              </span>
+            </span>
+            <ToggleGroup
+              className="download-row-toggle"
+              labels={['JSON', 'PGN']}
+              selected={format === 'pgn' ? 'PGN' : 'JSON'}
+              onChange={(val) => setFormat(val === 'PGN' ? 'pgn' : 'json')}
+            />
+          </div>
+        </div>
 
-          <button
-            onClick={download}
-            type="button"
-            disabled={!canDownload}
-            className="download-submit"
-          >
-            <DownloadIcon />
-            Download {scope === 'chapter' ? 'Chapter' : 'Repertoire'} as .{format}
+        <div className="download-footer">
+          <button onClick={download} type="button" disabled={!canDownload} className="download-submit">
+            Download {filename}
           </button>
         </div>
       </div>
     </div>
   );
 };
-
-const ScopeOption: React.FC<{
-  label: string;
-  sublabel: string;
-  selected: boolean;
-  disabled: boolean;
-  onClick: () => void;
-}> = ({ label, sublabel, selected, disabled, onClick }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    disabled={disabled}
-    className={`download-option ${selected ? 'is-selected' : ''}`}
-  >
-    <div className="download-option-label">{label}</div>
-    <div className="download-option-sublabel">{sublabel}</div>
-  </button>
-);
-
-const FormatOption: React.FC<{
-  label: string;
-  sublabel: string;
-  selected: boolean;
-  onClick: () => void;
-}> = ({ label, sublabel, selected, onClick }) => (
-  <button type="button" onClick={onClick} className={`download-option ${selected ? 'is-selected' : ''}`}>
-    <div className="download-option-label">{label}</div>
-    <div className="download-option-sublabel">{sublabel}</div>
-  </button>
-);
 
 export default DownloadModal;

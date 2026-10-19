@@ -1,6 +1,9 @@
 /* Same frame and clearance as .modal-dialog in modals.css — this one predates
    that class and still carries its own copy. */
 .settings-dialog {
+  /* light: an off-white dialog with white category boxes on it */
+  --settings-bg: #fbfbfb;
+  --settings-group-bg: #ffffff;
   position: fixed;
   top: 50%;
   left: 50%;
@@ -12,7 +15,7 @@
   max-height: calc(100dvh - 6rem);
   overflow: hidden auto;
   border: var(--border-w) solid var(--c-line);
-  background: var(--c-surface);
+  background: var(--settings-bg);
   border-radius: 0.5rem;
   padding: 0;
   margin: 0;
@@ -58,7 +61,7 @@
   color: var(--c-gray-600);
 }
 
-/* the section picker takes the rest of the bar, half to each section */
+/* the section picker takes the rest of the bar, split evenly between sections */
 .settings-tabs.control-tab {
   flex: 1;
   display: flex;
@@ -71,7 +74,7 @@
 }
 
 /* Every picker in the dialog: text-only hover, darker when active — the same
-   as the Edit / Learn / Recall segments. */
+   as the Study / Edit segments. */
 .settings-dialog .segmented-btn:not(.is-active):hover {
   color: var(--c-gray-800);
 }
@@ -85,13 +88,34 @@
   padding: 1rem 1.5rem 1.5rem;
 }
 
-/* A section with nothing in it yet. */
-.settings-empty {
-  margin: 0;
-  padding: 2rem 0;
-  text-align: center;
-  font-size: 0.875rem;
-  color: var(--c-gray-500);
+/* A category of settings: its title above, then its rows on a lighter
+   panel. */
+.settings-section {
+  margin-bottom: 1.25rem;
+}
+
+.settings-group {
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--c-gray-200);
+  background: var(--settings-group-bg);
+}
+
+.settings-group-title {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--c-gray-800);
+}
+
+.settings-group > :last-child {
+  margin-bottom: 0;
+}
+
+/* Nothing in the dialog is bold. */
+.settings-dialog .toggle-group-option,
+.settings-dialog .control-tab-btn {
+  font-weight: 400;
 }
 
 /* One setting per line: the label on the left, its control on the right
@@ -103,7 +127,6 @@
   gap: 1rem;
   margin-bottom: 1rem;
   font-size: 0.875rem;
-  font-weight: 600;
   color: var(--c-gray-700);
 }
 
@@ -124,6 +147,12 @@
    into a chip on hover the way the settings pill under the board does. */
 .settings-stepper {
   align-items: center;
+}
+
+/* dark: the dialog stays on the surface color, the boxes a step lighter */
+:root[data-theme='dark'] .settings-dialog {
+  --settings-bg: var(--c-surface);
+  --settings-group-bg: var(--c-gray-100);
 }
 
 .settings-stepper-btn {
@@ -154,7 +183,6 @@
   text-align: center;
   font-family: inherit;
   font-size: 0.875rem;
-  font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--c-gray-800);
   appearance: textfield;
@@ -181,7 +209,6 @@
 .settings-field label {
   display: block;
   font-size: 0.875rem;
-  font-weight: 600;
   color: var(--c-gray-700);
   margin-bottom: 0.5rem;
 }
@@ -235,7 +262,6 @@
   width: 100%;
   padding: 0.625rem 1rem;
   font-size: 1rem;
-  font-weight: 700;
   font-family: inherit;
   /* the app's primary fill, same as the repertoire's add button */
   color: var(--c-on-accent);

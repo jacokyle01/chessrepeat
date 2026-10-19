@@ -32,7 +32,12 @@
   transition: background-color 150ms, color 150ms;
 }
 
-.toggle-group-option:hover:not(.is-selected) {
+.toggle-group-option:disabled {
+  color: var(--c-gray-400);
+  cursor: not-allowed;
+}
+
+.toggle-group-option:hover:not(.is-selected):not(:disabled) {
   background: var(--c-gray-100);
 }
 

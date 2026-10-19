@@ -1,5 +1,3 @@
-
-
 import React, { useState } from 'react';
 import './ToggleGroup.css';
 
@@ -12,6 +10,8 @@ interface ToggleGroupProps {
   selected?: string; // which label is selected (controlled mode)
   onChange?: (label: string) => void; // fired when selection changes
   onClickHandlers?: (() => void)[];
+  /** labels that can't be picked right now */
+  disabledLabels?: string[];
 }
 
 const ToggleGroup: React.FC<ToggleGroupProps> = ({
@@ -21,6 +21,7 @@ const ToggleGroup: React.FC<ToggleGroupProps> = ({
   selected,
   onChange,
   onClickHandlers = [],
+  disabledLabels = [],
 }) => {
   // Only use internal state if "selected" is not provided
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
@@ -40,6 +41,7 @@ const ToggleGroup: React.FC<ToggleGroupProps> = ({
             type="button"
             role="radio"
             aria-checked={currentIndex === i}
+            disabled={disabledLabels.includes(text)}
             className={`toggle-group-option ${currentIndex === i ? 'is-selected' : ''}`}
             onClick={() => {
               if (!isControlled) {

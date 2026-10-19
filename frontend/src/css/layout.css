@@ -117,7 +117,7 @@
 }
 
 /* Other users on the same repertoire, sitting in the same recessed light-grey
-   track as the Edit/Learn/Recall segments. The track has no fixed width, so it
+   track as the Study/Edit segments. The track has no fixed width, so it
    simply grows as collaborators join. */
 #header .header-peers {
   display: inline-flex;
@@ -389,7 +389,7 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  /* establish container so Edit/Learn/Recall scale with the board's width
+  /* establish container so Study/Edit scale with the board's width
      (controls always sit directly under the board). */
   container-type: inline-size;
   container-name: controls;
@@ -410,7 +410,7 @@
   height: clamp(14px, 4.25cqi, 22px);
 }
 
-/* The Edit/Learn/Recall group, the comment popout and the settings button all
+/* The Study/Edit group, the comment popout and the settings button all
    sit under the board card as segmented controls: an unoutlined recessed
    track with the selected segment raised out of it as a white chip. */
 /* The padding is what separates the raised chip from the track's edge: the

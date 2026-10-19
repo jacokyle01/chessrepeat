@@ -1,7 +1,7 @@
 /* ===========================
    Chessrepeat.tsx — pieces owned by the root screen:
    the progress bar above the board, the chapter (pgn) panel header,
-   and the floating "+time" reward that pops on a correct recall.
+   and the floating "+time" reward that pops on a correct review.
    The grid shell itself lives in layout.css.
    =========================== */
 
@@ -26,19 +26,12 @@
   cursor: default;
 }
 
-/* The two segments are data-driven, so the component hands their width in as
-   a custom property rather than as an inline style rule. */
-.board-progress-unseen,
-.board-progress-due {
+/* Progress: the share of moves that aren't due (new moves count as due), so a
+   full bar means nothing to study. It's data-driven, so the component hands
+   its width in as a custom property rather than as an inline style rule. */
+.board-progress-done {
   height: 100%;
   width: var(--segment-width, 0%);
-}
-
-.board-progress-unseen {
-  background: var(--c-brand-blue-light);
-}
-
-.board-progress-due {
   background: var(--c-brand-blue);
 }
 
@@ -80,7 +73,7 @@
   overflow: hidden;
 }
 
-/* On phones the tree is hidden while learning/recalling so the board and the
+/* On phones the tree is hidden while studying so the board and the
    tip own the screen; from the two-column layout up it always shows. */
 @media (max-width: 767.98px) {
   .pgn-panel-body.is-training-hidden {
@@ -95,12 +88,6 @@
 
   /* its arrows are up in the row under the board on phones */
   .pgn-controls-bar {
-    display: none;
-  }
-
-  /* No keyboard on a phone, so no shortcuts — and the row under the board
-     needs the room for the move arrows and the comment tab. */
-  .control-tab-btn.shortcuts-btn {
     display: none;
   }
 }

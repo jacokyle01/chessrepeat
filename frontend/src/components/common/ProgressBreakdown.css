@@ -1,8 +1,8 @@
-/* The learn / due breakdown shown on hover over the board's progress bar and
-   over each chapter row's ring. Only the contents live here; each caller
-   positions its own .progress-card around them. */
+/* The progress breakdown shown on hover over the board's progress bar.
+   Only the contents live here; the caller positions the .progress-card
+   around them. */
 
-/* The floating card both callers put the breakdown in. */
+/* The floating card the breakdown sits in. */
 .progress-card {
   pointer-events: none;
   z-index: 20;
@@ -22,8 +22,8 @@
   gap: 0.75rem;
 }
 
-/* The same shares the bar and ring show, as a pie over the chapter's total.
-   The slice angles come in as custom properties; the unclaimed remainder keeps
+/* The same progress the bar shows, as a pie over the chapter's total. The
+   slice angle comes in as a custom property; the remainder (what's due) keeps
    the bar's track color, so pie and bar read as one picture. */
 .progress-breakdown-pie {
   flex-shrink: 0;
@@ -31,8 +31,7 @@
   height: 3.25rem;
   border-radius: 50%;
   background: conic-gradient(
-    var(--c-brand-blue-light) 0 var(--unseen-end, 0deg),
-    var(--c-brand-blue) 0 var(--due-end, 0deg),
+    var(--c-brand-blue) 0 var(--done-end, 0deg),
     var(--c-gray-200) 0
   );
 }
@@ -51,8 +50,8 @@
   height: 14px;
 }
 
-.progress-breakdown .cell-icon-learn svg {
-  color: var(--c-sky-700);
+.progress-breakdown .cell-icon-done svg {
+  color: var(--c-brand-blue);
 }
 
 .progress-breakdown .cell-icon-due svg {
@@ -75,47 +74,9 @@
   color: var(--c-gray-400);
 }
 
-/* The total is the denominator of the two rows above, not a third share, so
+/* The total is the denominator of the rows above, not a third share, so
    it's set apart and quieter. */
 .progress-breakdown tfoot .cell-label,
 .progress-breakdown tfoot .cell-count {
   color: var(--c-gray-500);
-}
-
-/* ---------- compact: the chapter rows' version ----------
-   Two rows tall: a small ring carrying the move total in its middle, and the
-   table packed tighter. */
-.progress-card.is-compact {
-  padding: 0.25rem 0.5rem;
-}
-
-.progress-breakdown.is-compact {
-  gap: 0.375rem;
-}
-
-/* The mask that hollows the pie out would hide anything inside it, so the
-   total is the pie's sibling, laid over the same box. */
-.progress-breakdown-ring {
-  position: relative;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-}
-
-.progress-breakdown.is-compact .progress-breakdown-pie {
-  width: 2.25rem;
-  height: 2.25rem;
-  mask: radial-gradient(circle, transparent 0 calc(50% - 5px), #000 calc(50% - 4.5px));
-}
-
-.progress-breakdown-total {
-  position: absolute;
-  font-family: var(--font-mono);
-  font-size: 0.625rem;
-  font-weight: 600;
-  color: var(--c-gray-500);
-}
-
-.progress-breakdown.is-compact table {
-  border-spacing: 0.375rem 0;
 }

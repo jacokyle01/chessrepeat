@@ -10,7 +10,7 @@ import { firstMove as first, lastMove as last, nextMove as next, prevMove as pre
 import './TreeControls.css';
 /**
  * `inline` is the phone copy that sits in the row under the board, between
- * Edit/Learn/Recall and the settings pill, in place of the bar under the move
+ * Study/Edit and the settings pill, in place of the bar under the move
  * tree. It's a plain recessed track like its neighbours rather than the bar's
  * separate chips, and only steps back and forward — first / last don't earn
  * their room on a phone.
@@ -26,6 +26,9 @@ const PgnControls = ({ inline = false }: { inline?: boolean }) => {
   const atStart = selectedPath === '';
   const atEnd =
     trainingMethod === 'edit' ? !selectedNode?.children?.[0] : selectedPath.length >= trainingPath.length;
+  // While training, having stepped back off the position being trained, the
+  // way back to it is what you want next — so that arrow calls for attention.
+  const beckonLast = trainingMethod !== 'edit' && !atEnd;
 
   return (
     <div
@@ -63,7 +66,7 @@ const PgnControls = ({ inline = false }: { inline?: boolean }) => {
           onClick={last}
           disabled={atEnd}
           aria-label="Last move"
-          className="control-tab-btn pgn-control-btn"
+          className={`control-tab-btn pgn-control-btn ${beckonLast ? 'is-beckoning' : ''}`}
         >
           <ChevronLast size={20} />
         </button>

@@ -4,7 +4,10 @@ import { ChildNode, PgnNodeData } from 'chessops/pgn';
 import { Card } from 'ts-fsrs';
 
 export type TrainingOutcome = 'success' | 'alternate' | 'failure';
-export type TrainingMethod = 'learn' | 'recall' | 'edit' | null;
+// One training mode: study walks the chapter for the next move that's either
+// never been seen or due for review. Which of the two it is only changes how
+// the move is presented (see isNewMove), not how it's picked.
+export type TrainingMethod = 'study' | 'edit' | null;
 export interface TrainableContext {
   startingPath: string;
   targetMove: ChildNode<TrainingData>;
@@ -17,11 +20,15 @@ export interface TrainableContext {
 export interface NodeSearch {
   algorithm: 'bfs' | 'dfs';
   limit: number;
+  /** Study every never-seen move before any due review, rather than taking
+      whichever comes first in search order. */
+  unseenFirst: boolean;
 }
 
 export const DEFAULT_NODE_SEARCH: NodeSearch = {
   algorithm: 'dfs',
   limit: 30,
+  unseenFirst: false,
 };
 
 //TODO trainAsColor, depth, only first child

@@ -64,7 +64,7 @@ function selectedChapterOf(repertoire: Chapter[], id: string | null): Chapter | 
 //   if
 // }
 
-import { userCard } from '../util/userCard';
+import { isNewMove, userCard } from '../util/userCard';
 export { userCard };
 
 // Cap a single move's comment. Mirrors store.MaxCommentChars on the
@@ -510,7 +510,7 @@ export const useTrainerStore = create<TrainerState>()(
         if (!chapter) return;
         const root = chapter.root;
 
-        const maybeTrainingContext = computeNextTrainableNode(chapter.root, method, searchConfig);
+        const maybeTrainingContext = computeNextTrainableNode(chapter.root, searchConfig);
 
         if (!maybeTrainingContext) {
           set({ userTip: 'empty', selectedPath: '', selectedNode: null, trainableContext: null });
@@ -521,7 +521,8 @@ export const useTrainerStore = create<TrainerState>()(
             selectedPath: targetPath,
             selectedNode: nodeList.at(-1),
             trainableContext: maybeTrainingContext,
-            userTip: method,
+            // a new move is shown first; one you've seen before is asked
+            userTip: isNewMove(maybeTrainingContext) ? 'learn' : 'recall',
           });
         }
       },
@@ -658,7 +659,10 @@ export const useTrainerStore = create<TrainerState>()(
           return;
         }
 
-        const card = createCard();
+        // Playing the shown move counts as its first good review. A bare new
+        // card is due immediately, and study — which takes due moves as well
+        // as new ones — would ask the very move it just showed.
+        const card = reviewCard(createCard(), true);
         if (!targetNode.data.training) targetNode.data.training = {};
         targetNode.data.training[key] = card;
         chapter.unseenCount--;
@@ -729,7 +733,7 @@ export const useTrainerStore = create<TrainerState>()(
 
       guess: (san: string): TrainingOutcome => {
         // console.log('guess', san);
-        const { repertoire, selectedChapterId, selectedPath, trainableContext, trainingMethod } = get();
+        const { repertoire, selectedChapterId, trainableContext } = get();
         const chapter = selectedChapterOf(repertoire, selectedChapterId);
         if (!chapter) return;
 
@@ -738,7 +742,8 @@ export const useTrainerStore = create<TrainerState>()(
         if (pathToTrain == null) return;
 
         const trainableNodeList: ChildNode<TrainingData>[] = getNodeList(root, pathToTrain);
-        if (!trainableNodeList || trainingMethod === 'learn') return;
+        // a new move is being taught, not quizzed: there's nothing to guess
+        if (!trainableNodeList || isNewMove(trainableContext)) return;
 
         const possibleMoves = trainableNodeList.at(-1)!.children.map((_) => _.data.san);
         set({ lastGuess: san });

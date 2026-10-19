@@ -66,18 +66,14 @@ export function Header({ connectedUsers, incomingCollaboratorsCount = 0 }: Props
             </button>
           </div>
         ) : (
+          // A bare link rather than the identity track: there's no one to
+          // show yet, and outside the track it sits on the wordmark's line
+          // like the links on the right.
           showSignIn && (
-            <div className="header-identity">
-              <button
-                type="button"
-                onClick={openLogin}
-                className="header-link header-signin"
-                title="Log in"
-              >
-                <span>log in</span>
-                <LogIn />
-              </button>
-            </div>
+            <button type="button" onClick={openLogin} className="header-link header-signin" title="Log in">
+              <span>log in</span>
+              <LogIn />
+            </button>
           )
         )}
 

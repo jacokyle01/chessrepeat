@@ -28,13 +28,11 @@ import {
   ClipboardCopy,
   FileIcon,
   FolderCog2Icon,
-  Keyboard,
   MessageSquareOff,
   MessageSquareText,
   NetworkIcon,
 } from 'lucide-react';
-import SettingsModal from './components/modals/SettingsModal';
-import ShortcutsModal from './components/modals/ShortcutsModal';
+import SettingsModal, { SettingsSection } from './components/modals/SettingsModal';
 import { Header } from './components/Header';
 import { CollaboratorsPanel } from './components/collaborators/CollaboratorsPanel';
 import {
@@ -66,8 +64,9 @@ import ProgressBreakdown from './components/common/ProgressBreakdown';
 import { useWebsocket } from './hooks/useWebsocket';
 import { useStartup } from './hooks/useStartup';
 import { useHotkeys } from './hooks/useHotkeys';
-import { useHotkeyStore, comboParts } from './store/hotkeys';
 import { firstMove, lastMove, nextMove, prevMove } from './util/navigation';
+import { dueCount, isNewMove } from './util/userCard';
+import { useDisplayStore } from './store/display';
 
 //TODO we should use chessops library to get promotion role instead of regex..
 // unclear if trainingContext stores enough state to get promotion role dynamically
@@ -116,6 +115,7 @@ export const Chessrepeat = () => {
     setSelectedNode,
 
     trainingMethod,
+    trainableContext,
 
     updateDueCounts,
     learn,
@@ -177,12 +177,13 @@ export const Chessrepeat = () => {
     await viewUserRepertoire(username);
   };
 
-  const isTraining = trainingMethod === 'learn' || trainingMethod === 'recall';
+  const isTraining = trainingMethod === 'study';
 
   const [sounds, setSounds] = useState(SOUNDS);
   const [activeMoveId, setActiveMoveId] = useState();
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  // which tab the settings dialog opens on, or null when it's closed
+  const [settingsSection, setSettingsSection] = useState<SettingsSection | null>(null);
+  const setSettingsOpen = (open: boolean) => setSettingsSection(open ? 'algorithm' : null);
   const [fenCopied, setFenCopied] = useState(false);
   const [showComments, setShowComments] = useState(true);
   const movesContainerRef = useRef<HTMLDivElement>(null);
@@ -261,7 +262,7 @@ export const Chessrepeat = () => {
     const result = [];
     if (!isEditing) {
       const uci = targetDest();
-      if (trainingMethod === 'learn' && atLast()) {
+      if (isNewMove(trainableContext) && atLast()) {
         result.push({ orig: uci[0], dest: uci[1], brush: 'green' });
       } else if (showingHint) {
         result.push({ orig: uci[0], brush: 'yellow' });
@@ -282,7 +283,7 @@ export const Chessrepeat = () => {
     // don't allow moves immediately after recall fail
     // if (userTip == 'fail') return new Map();
     // TODO fix. this is supposed to be just the move we're looking to see, e.x. for learning or correcting on fail
-    if ((trainingMethod == 'learn' || userTip == 'fail') && isAtLast) {
+    if ((isNewMove(trainableContext) || userTip == 'fail') && isAtLast) {
       const uci = targetDest();
       // calcTarget returns castling as king→rook (e1h1, e1a1). Most
       // chess UIs also accept king→two-squares (e1g1, e1c1), so when
@@ -318,6 +319,7 @@ export const Chessrepeat = () => {
      match the board's right edge instead of the card's. */
   const boardCardRef = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<{ x: number; y: number; time: string } | null>(null);
+  const showTimeOverlay = useDisplayStore((s) => s.display.showTimeOverlay);
 
   const showBoxAtSquare = (square: string, time: number) => {
     const chapter = repertoire.find((c) => c.uuid === selectedChapterId);
@@ -370,34 +372,32 @@ export const Chessrepeat = () => {
 
       if (atLast()) {
         updateDueCounts();
-        switch (trainingMethod) {
-          case 'learn':
-            learn();
+        // a new move was shown, so playing it learns it; a seen one is a quiz
+        if (isNewMove(useTrainerStore.getState().trainableContext)) {
+          learn();
+          setNextTrainablePosition();
+        } else {
+          if (userTip == 'fail') {
+            train(false);
             setNextTrainablePosition();
-            break;
-          case 'recall':
-            if (userTip == 'fail') {
-              train(false);
+            return;
+          }
+          setLastGuess(san);
+          switch (guess(san)) {
+            case 'success': {
+              const secsUntilDue = train(true);
+              // null when the move was deleted under us (train resynced instead)
+              if (secsUntilDue != null) showBoxAtSquare(to, secsUntilDue);
               setNextTrainablePosition();
-              return;
+              break;
             }
-            setLastGuess(san);
-            switch (guess(san)) {
-              case 'success': {
-                const secsUntilDue = train(true);
-                // null when the move was deleted under us (train resynced instead)
-                if (secsUntilDue != null) showBoxAtSquare(to, secsUntilDue);
-                setNextTrainablePosition();
-                break;
-              }
-              case 'alternate':
-                setUserTip('alternate');
-                break;
-              case 'failure':
-                setUserTip('fail');
-                break;
-            }
-            break;
+            case 'alternate':
+              setUserTip('alternate');
+              break;
+            case 'failure':
+              setUserTip('fail');
+              break;
+          }
         }
       }
     } else {
@@ -432,9 +432,9 @@ export const Chessrepeat = () => {
     setTimeout(() => setFenCopied(false), 1200);
   };
 
-  // Same sequence as the Learn / Recall buttons in TrainingControls.
-  const startTraining = (method: 'learn' | 'recall') => {
-    setTrainingMethod(method);
+  // Same sequence as the Study button in TrainingControls.
+  const startStudy = () => {
+    setTrainingMethod('study');
     setNextTrainablePosition();
     updateDueCounts();
   };
@@ -446,16 +446,14 @@ export const Chessrepeat = () => {
       nextMove,
       lastMove,
       modeEdit: () => setTrainingMethod('edit'),
-      modeLearn: () => startTraining('learn'),
-      modeRecall: () => startTraining('recall'),
+      modeStudy: startStudy,
       toggleComments: () => setShowComments((v) => !v),
       copyFen: () => void copyFen(),
       openSettings: () => setSettingsOpen(true),
-      openShortcuts: () => setShortcutsOpen(true),
+      openShortcuts: () => setSettingsSection('shortcuts'),
     },
     !pendingPromo && !showingAddToRepertoireMenu,
   );
-  const shortcutsKey = useHotkeyStore((s) => s.bindings.openShortcuts);
 
   //TODO dont try to calculate properties when we haven't initialized the repertoire yet
   return (
@@ -489,17 +487,13 @@ export const Chessrepeat = () => {
                 <div className="board-progress">
                   <div className="board-progress-bar">
                     <div
-                      className="board-progress-unseen"
-                      style={segmentWidth(chapter.unseenCount / chapter.enabledCount)}
-                    />
-                    <div
-                      className="board-progress-due"
-                      style={segmentWidth(chapter.lastDueCount / chapter.enabledCount)}
+                      className="board-progress-done"
+                      style={segmentWidth(1 - Math.min(dueCount(chapter) / chapter.enabledCount, 1))}
                     />
                   </div>
 
-                  {/* Breakdown tooltip on hover: the same split as the bar, as a
-                      pie over the chapter's total, with the counts beside it. */}
+                  {/* Breakdown tooltip on hover: the bar's progress as a pie
+                      over the chapter's total, with the counts beside it. */}
                   <div className="board-progress-tooltip progress-card">
                     <ProgressBreakdown counts={chapter} />
                   </div>
@@ -527,7 +521,7 @@ export const Chessrepeat = () => {
                     orientation={chapter?.trainAs || 'white'}
                     onCancel={closePromo}
                     requiredRole={
-                      trainingMethod === 'learn'
+                      isNewMove(trainableContext)
                         ? promoRoleFromSan(useTrainerStore.getState().trainableContext?.targetMove?.data?.san)
                         : undefined
                     }
@@ -556,19 +550,6 @@ export const Chessrepeat = () => {
               <div className="control-tab">
                 <button
                   type="button"
-                  onClick={() => setShortcutsOpen(true)}
-                  className="control-tab-btn settings-btn shortcuts-btn"
-                  aria-label="Keyboard shortcuts"
-                  title={
-                    shortcutsKey
-                      ? `Keyboard shortcuts (${comboParts(shortcutsKey).join('+')})`
-                      : 'Keyboard shortcuts'
-                  }
-                >
-                  <Keyboard size={18} />
-                </button>
-                <button
-                  type="button"
                   onClick={() => setSettingsOpen(true)}
                   className="control-tab-btn settings-btn"
                   aria-label="Settings"
@@ -580,23 +561,13 @@ export const Chessrepeat = () => {
             </div>
           </div>
 
-          {settingsOpen && (
+          {settingsSection && (
             <>
               <div
                 className="modal-backdrop modal-backdrop-settings"
                 onClick={() => setSettingsOpen(false)}
               />
-              <SettingsModal setSettingsOpen={setSettingsOpen} />
-            </>
-          )}
-
-          {shortcutsOpen && (
-            <>
-              <div
-                className="modal-backdrop modal-backdrop-settings"
-                onClick={() => setShortcutsOpen(false)}
-              />
-              <ShortcutsModal onClose={() => setShortcutsOpen(false)} />
+              <SettingsModal setSettingsOpen={setSettingsOpen} initialSection={settingsSection} />
             </>
           )}
 
@@ -608,7 +579,7 @@ export const Chessrepeat = () => {
           {/* PGN TREE */}
           <div className="area-pgn">
             <div className="pgn-card" ref={movesContainerRef}>
-              {/* Header + tree: hidden on mobile during learn/recall */}
+              {/* Header + tree: hidden on mobile while studying */}
               <div className={`pgn-panel-body ${isTraining ? 'is-training-hidden' : ''}`}>
                 <div className="panel-header">
                   <div className="panel-icon">
@@ -668,7 +639,7 @@ export const Chessrepeat = () => {
       </div>
 
       {/* +time overlay */}
-      {box && trainingMethod === 'recall' && (
+      {box && showTimeOverlay && trainingMethod === 'study' && (
         <div className="time-reward" style={rewardPosition(box.x, box.y)}>
           <div className="time-reward-label">+{box.time}</div>
         </div>

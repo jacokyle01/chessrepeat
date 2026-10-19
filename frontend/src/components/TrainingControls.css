@@ -1,4 +1,4 @@
-/* Edit / Learn / Recall as a segmented control under the board card.
+/* Study / Edit as a segmented control under the board card.
    The track, the pill geometry and the sliding chip come from
    .control-tab / .control-tab-btn / .control-tab-chip in layout.css, which
    also scales the type and padding with the board via container queries.
@@ -31,10 +31,10 @@
 }
 
 /* First-run nudge: when the seeded example chapter is selected but no mode is
-   active yet, Learn pulses so it reads as the obvious next step. The chip is
+   active yet, Study pulses so it reads as the obvious next step. The chip is
    hidden in this state, so the pill carries its own fill — the app's blue,
    with the ring set to match it. */
-.training-btn-learn.is-prompted {
+.training-btn-study.is-prompted {
   /* Near-opaque at the start of the cycle: the ring sits on the pale recessed
      track, where a half-alpha blue barely registered. */
   --ring-pulse: rgb(59 130 246 / 0.85);
@@ -45,7 +45,7 @@
   animation: ring-pulse 1.5s ease-out infinite;
 }
 
-/* Phones: icon-only in every mode. Learn/recall need the room for the move
+/* Phones: icon-only in every mode. Study needs the room for the move
    arrows in this row, and the control shouldn't change shape when you switch
    modes — the raised chip (and each button's title) says which is which. */
 @media (max-width: 767.98px) {
