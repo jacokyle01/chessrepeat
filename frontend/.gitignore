@@ -24,3 +24,6 @@ dist-ssr
 *.sw?
 
 .env 
+
+# copied from node_modules/stockfish by vite.config.js
+public/engine/

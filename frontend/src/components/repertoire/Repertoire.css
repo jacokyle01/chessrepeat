@@ -258,20 +258,6 @@
   transform: translate(0.5rem, -50%);
 }
 
-/* The selected chapter's progress, just above its bar where the blue meets
-   the gray. Shifting it back by the same share of its own width centres it on
-   that point mid-bar while keeping it inside the bar at 0% and 100%. */
-.chapter-progress-percent {
-  position: absolute;
-  bottom: calc(100% + 2px);
-  left: calc(var(--share) * 1%);
-  transform: translateX(calc(var(--share) * -1%));
-  font-size: 0.6875rem;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  color: var(--c-gray-800);
-}
-
 /* the share that's not due, in blue on a faint track */
 .chapter-bars {
   position: relative;
@@ -297,6 +283,12 @@
 /* and again under the chart's own gray-300 hover fill */
 .chapter .chapter-progress:hover .chapter-bar {
   background: var(--c-gray-400);
+}
+
+/* The selected row's gray-100 fill would wash the track out too, so it sits
+   a step darker there as well. */
+.chapter-row.is-selected .chapter-bar {
+  background: var(--c-gray-300);
 }
 
 .chapter-bar-fill {
@@ -340,14 +332,20 @@
     background 150ms;
 }
 
-.chapter-menu-btn:hover {
+.chapter-row.is-selected .chapter-menu-btn {
+  color: var(--c-gray-600);
+}
+
+.chapter-menu-btn:hover,
+.chapter-row.is-selected .chapter-menu-btn:hover {
   color: var(--c-gray-800);
 }
 
 /* ---------- phones: current-chapter bar + picker modal ----------
    Below the two-column layout the panel shrinks to one bar naming the
-   selected chapter (see Repertoire in Repertoire.tsx); tapping it opens the
-   full panel as a modal to choose another. */
+   selected chapter (see Repertoire in Repertoire.tsx), with a pop-out button
+   (in the header icon's place) to open the full panel as a modal and a
+   button to add to the repertoire. */
 .repertoire-current {
   display: flex;
   align-items: center;
@@ -357,18 +355,12 @@
   border: var(--border-w) solid var(--c-line);
   border-radius: 0.5rem;
   background: var(--c-surface);
-  text-align: left;
-  transition: background 150ms;
 }
 
-.repertoire-current:hover,
-.repertoire-current:active {
-  background: var(--c-gray-50);
-}
-
-.repertoire-current .panel-icon svg {
-  width: 1.25rem;
-  height: 1.25rem;
+.repertoire-current .panel-action {
+  flex-shrink: 0;
+  gap: 0.25rem;
+  padding: 0.375rem 0.5rem;
 }
 
 .repertoire-current-text {
@@ -381,7 +373,7 @@
 
 .repertoire-current-name {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 0.5rem;
   min-width: 0;
 }
@@ -389,6 +381,16 @@
 /* inside the label its gap does the spacing */
 .chapter-label .chapter-side {
   padding-right: 0;
+}
+
+/* King, name and move count all centered on the bar's axis, rather than
+   sharing a baseline the way the list rows do. */
+.repertoire-current-name .chapter-label {
+  align-items: center;
+}
+
+.repertoire-current-name .chapter-label .chapter-side {
+  align-self: center;
 }
 
 .repertoire-current-title {
@@ -399,13 +401,6 @@
   font-weight: 600;
   line-height: 1.1;
   color: var(--c-gray-900);
-}
-
-.repertoire-current-chevron {
-  flex-shrink: 0;
-  width: 1.125rem;
-  height: 1.125rem;
-  color: var(--c-gray-400);
 }
 
 /* The full panel in a modal. The scrim (modals.css) centres it and keeps it

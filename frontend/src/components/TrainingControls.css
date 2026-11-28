@@ -45,14 +45,9 @@
   animation: ring-pulse 1.5s ease-out infinite;
 }
 
-/* Phones: icon-only in every mode. Study needs the room for the move
-   arrows in this row, and the control shouldn't change shape when you switch
-   modes — the raised chip (and each button's title) says which is which. */
+/* Phones: the modes keep their labels, and share the row with the move
+   arrows and the settings pill. */
 @media (max-width: 767.98px) {
-  .training-btn-label {
-    display: none;
-  }
-
   /* The modes take whatever the row has left after the arrows and the
      settings pill, split evenly, so the icon-only buttons are wide targets
      instead of tight squares. With the group stretching, the row's

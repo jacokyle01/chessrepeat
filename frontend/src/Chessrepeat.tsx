@@ -24,8 +24,7 @@ import { parseSan } from 'chessops/san';
 import { MantineProvider } from '@mantine/core';
 import { formatTime } from './util/time';
 import {
-  ClipboardCheck,
-  ClipboardCopy,
+  Cpu,
   FileIcon,
   FolderCog2Icon,
   MessageSquareOff,
@@ -67,6 +66,9 @@ import { useHotkeys } from './hooks/useHotkeys';
 import { firstMove, lastMove, nextMove, prevMove } from './util/navigation';
 import { dueCount, isNewMove } from './util/userCard';
 import { useDisplayStore } from './store/display';
+import { useEngineStore } from './store/engine';
+import { searchableFen, useEngine } from './hooks/useEngine';
+import EngineAnalysis from './components/engine/EngineAnalysis';
 
 //TODO we should use chessops library to get promotion role instead of regex..
 // unclear if trainingContext stores enough state to get promotion role dynamically
@@ -184,8 +186,17 @@ export const Chessrepeat = () => {
   // which tab the settings dialog opens on, or null when it's closed
   const [settingsSection, setSettingsSection] = useState<SettingsSection | null>(null);
   const setSettingsOpen = (open: boolean) => setSettingsSection(open ? 'algorithm' : null);
-  const [fenCopied, setFenCopied] = useState(false);
   const [showComments, setShowComments] = useState(true);
+
+  // The engine follows the board, but sits out Study — its lines would give
+  // the answers away.
+  const engineOn = useEngineStore((s) => s.enabled);
+  const setEngineOn = useEngineStore((s) => s.setEnabled);
+  const engineLines = useEngineStore((s) => s.lines);
+  const engineFen = useEngineStore((s) => s.fen);
+  const engineActive = engineOn && !isTraining;
+  const boardFen = selectedNode?.data.fen || INITIAL_BOARD_FEN;
+  useEngine(boardFen, engineActive);
   const movesContainerRef = useRef<HTMLDivElement>(null);
 
   const scrollActiveIntoView = useCallback(() => {
@@ -258,6 +269,11 @@ export const Chessrepeat = () => {
   };
 
   const createShapes = (): DrawShape[] => {
+    // the engine's best move, while its lines are for the board as shown
+    const best = engineLines[0]?.uci[0];
+    if (engineActive && best && engineFen === searchableFen(boardFen)) {
+      return [{ orig: best.slice(0, 2) as Key, dest: best.slice(2, 4) as Key, brush: 'paleBlue' }];
+    }
     if (!atLast()) return [];
     const result = [];
     if (!isEditing) {
@@ -428,8 +444,6 @@ export const Chessrepeat = () => {
     const fen = selectedNode?.data.fen || INITIAL_BOARD_FEN;
     if (!fen) return;
     await navigator.clipboard.writeText(fen);
-    setFenCopied(true);
-    setTimeout(() => setFenCopied(false), 1200);
   };
 
   // Same sequence as the Study button in TrainingControls.
@@ -448,6 +462,8 @@ export const Chessrepeat = () => {
       modeEdit: () => setTrainingMethod('edit'),
       modeStudy: startStudy,
       toggleComments: () => setShowComments((v) => !v),
+      // no-op in Study, where the engine button is hidden too
+      toggleEngine: () => !isTraining && setEngineOn(!engineOn),
       copyFen: () => void copyFen(),
       openSettings: () => setSettingsOpen(true),
       openShortcuts: () => setSettingsSection('shortcuts'),
@@ -591,17 +607,20 @@ export const Chessrepeat = () => {
                       {chapter?.enabledCount ?? 0} move{chapter?.enabledCount === 1 ? '' : 's'}
                     </span>
                   </div>
-                  {/* copy icon */}
-                  <button
-                    type="button"
-                    onClick={copyFen}
-                    className={`copy-fen-btn ${fenCopied ? 'is-copied' : ''}`}
-                    aria-label="Copy FEN"
-                    title="Copy FEN"
-                  >
-                    {fenCopied ? <ClipboardCheck /> : <ClipboardCopy />}
-                    <span>copy fen</span>
-                  </button>
+                  {/* hidden in Study, where the engine sits out */}
+                  {!isTraining && (
+                    <button
+                      type="button"
+                      onClick={() => setEngineOn(!engineOn)}
+                      className={`panel-action engine-toggle-btn ${engineOn ? 'is-on' : ''}`}
+                      aria-pressed={engineOn}
+                      aria-label={engineOn ? 'Turn engine off' : 'Turn engine on'}
+                      title={engineOn ? 'Turn engine off' : 'Turn engine on'}
+                    >
+                      <Cpu />
+                      <span>{engineOn ? 'disable engine' : 'enable engine'}</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => setShowComments((v) => !v)}
@@ -614,6 +633,7 @@ export const Chessrepeat = () => {
                     <span>{showComments ? 'hide comments' : 'show comments'}</span>
                   </button>
                 </div>
+                {engineActive && <EngineAnalysis fen={boardFen} />}
                 <div className="pgn-tree-scroll">
                   <PgnTree setActiveMoveId={setActiveMoveId} showComments={showComments} />
                 </div>

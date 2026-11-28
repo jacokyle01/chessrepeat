@@ -94,7 +94,6 @@
 
 /* Sit immediately after the "Chapter" title rather than being pushed to the
    far end of the header, so they read as actions on the chapter. */
-.copy-fen-btn,
 .toggle-comments-btn {
   display: flex;
   align-items: center;
@@ -102,46 +101,39 @@
   padding: 0.375rem;
   border-radius: 0.375rem;
   font-size: 0.875rem;
+  white-space: nowrap;
   color: var(--c-slate-600);
   transition: color 150ms, background-color 150ms;
 }
 
-.copy-fen-btn svg,
 .toggle-comments-btn svg {
   width: 1.25rem;
   height: 1.25rem;
 }
 
-.copy-fen-btn:hover,
 .toggle-comments-btn:hover {
   color: var(--c-slate-800);
   background: var(--c-gray-100);
 }
 
-.copy-fen-btn.is-copied,
-.copy-fen-btn.is-copied:hover {
-  background: var(--c-surface);
-  color: var(--c-green-600);
-}
-
-/* Narrow card (phones, the two-column layout): the buttons drop their text
-   labels and tighten up, the same way the repertoire header's actions do, so
-   the "Chapter" title keeps its room. */
-@container pgn-card (max-width: 400px) {
-  .copy-fen-btn span,
-  .toggle-comments-btn span {
-    display: none;
-  }
-
-  .copy-fen-btn,
+/* Narrow card (phones, the two-column layout): the header buttons tighten
+   up so the "Chapter" title keeps its room, but keep their labels. */
+@container pgn-card (max-width: 480px) {
   .toggle-comments-btn {
     padding: 0.25rem;
   }
 
-  .copy-fen-btn svg,
   .toggle-comments-btn svg {
     width: 1.125rem;
     height: 1.125rem;
+  }
+}
+
+/* Phones: the header buttons go icon-only. */
+@media (max-width: 767.98px) {
+  .toggle-comments-btn span,
+  .engine-toggle-btn span {
+    display: none;
   }
 }
 

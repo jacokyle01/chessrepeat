@@ -4,11 +4,12 @@ import { useTrainerStore } from '../../store/state';
 import SegmentedControl from '../common/SegmentedControl';
 import ToggleGroup from '../common/ToggleGroup';
 import SwitchButton from '../common/Switch';
-import { NodeSearch } from '../../types/training';
+import { DEFAULT_NODE_SEARCH, NodeSearch } from '../../types/training';
 import { SrsConfig, defaultSrsConfig } from '../../util/srs';
 import { useMediaQuery, PHONE_QUERY } from '../../hooks/useMediaQuery';
 import ShortcutsList from './ShortcutsList';
-import { DisplaySettings, useDisplayStore } from '../../store/display';
+import { DEFAULT_DISPLAY, DisplaySettings, useDisplayStore } from '../../store/display';
+import { DEFAULT_BINDINGS, useHotkeyStore } from '../../store/hotkeys';
 import './modals.css';
 import './SettingsModal.css';
 
@@ -42,6 +43,26 @@ const SettingsModal: React.FC<{
     srsDraft.enable_short_term !== srsConfig.enable_short_term;
   const isDisplayDirty = displayDraft.showTimeOverlay !== display.showTimeOverlay;
   const isDirty = isSearchDirty || isSrsDirty || isDisplayDirty;
+
+  // Reset fills the drafts with the defaults; Save still commits them. Key
+  // bindings have no draft — they apply as they're edited — so on the
+  // Shortcuts tab reset restores them directly.
+  const bindings = useHotkeyStore((s) => s.bindings);
+  const resetBindings = useHotkeyStore((s) => s.resetBindings);
+  const sameAs = <T extends object>(a: T, b: T) =>
+    (Object.keys(b) as (keyof T)[]).every((k) => a[k] === b[k]);
+  const isDefault =
+    section === 'shortcuts'
+      ? sameAs(bindings, DEFAULT_BINDINGS)
+      : sameAs(draft, DEFAULT_NODE_SEARCH) &&
+        sameAs(srsDraft, defaultSrsConfig) &&
+        sameAs(displayDraft, DEFAULT_DISPLAY);
+  const resetToDefaults = () => {
+    if (section === 'shortcuts') return resetBindings();
+    setDraft({ ...DEFAULT_NODE_SEARCH });
+    setSrsDraft({ ...defaultSrsConfig });
+    setDisplayDraft({ ...DEFAULT_DISPLAY });
+  };
 
   return (
     <dialog open className="settings-dialog">
@@ -234,18 +255,30 @@ const SettingsModal: React.FC<{
           <span className={`settings-dirty-notice ${isDirty ? 'is-visible' : ''}`}>Unsaved changes</span>
         </div>
 
-        <button
-          type="button"
-          className="settings-done-btn"
-          onClick={() => {
-            if (isSearchDirty) setSearchConfig(draft);
-            if (isSrsDirty) setSrsConfig(srsDraft);
-            if (isDisplayDirty) setDisplay(displayDraft);
-            setSettingsOpen(false);
-          }}
-        >
-          Save
-        </button>
+        <div className="settings-footer">
+          <button
+            type="button"
+            className="settings-reset-btn"
+            onClick={resetToDefaults}
+            disabled={isDefault}
+          >
+            Reset to defaults
+          </button>
+          {/* Blue only once there's something to save; until then it just
+              closes the dialog. */}
+          <button
+            type="button"
+            className={`settings-done-btn ${isDirty ? 'is-dirty' : ''}`}
+            onClick={() => {
+              if (isSearchDirty) setSearchConfig(draft);
+              if (isSrsDirty) setSrsConfig(srsDraft);
+              if (isDisplayDirty) setDisplay(displayDraft);
+              setSettingsOpen(false);
+            }}
+          >
+            Save
+          </button>
+        </div>
       </div>
     </dialog>
   );

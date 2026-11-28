@@ -8,6 +8,7 @@ export type HotkeyAction =
   | 'modeEdit'
   | 'modeStudy'
   | 'toggleComments'
+  | 'toggleEngine'
   | 'copyFen'
   | 'openSettings'
   | 'openShortcuts';
@@ -38,6 +39,7 @@ export const HOTKEY_GROUPS: { label: string; actions: { id: HotkeyAction; label:
     label: 'Chapter',
     actions: [
       { id: 'toggleComments', label: 'Show / hide comments' },
+      { id: 'toggleEngine', label: 'Enable / disable engine' },
       { id: 'copyFen', label: 'Copy FEN' },
     ],
   },
@@ -58,6 +60,7 @@ export const DEFAULT_BINDINGS: Bindings = {
   modeEdit: 'e',
   modeStudy: 't',
   toggleComments: 'c',
+  toggleEngine: 'l',
   copyFen: 'f',
   openSettings: 's',
   openShortcuts: '?',

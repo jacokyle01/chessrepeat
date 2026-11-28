@@ -5,7 +5,6 @@ import {
   ArrowLeftIcon,
   BookOpenIcon,
   BookPlus,
-  ChevronRightIcon,
   DownloadIcon,
   FilePlus2Icon,
   Globe,
@@ -15,6 +14,7 @@ import {
   LucideRepeat2,
   LucideUpload,
   PlusIcon,
+  SquareArrowOutUpRightIcon,
   Settings,
 } from 'lucide-react';
 import { useStore } from 'zustand';
@@ -54,13 +54,12 @@ const MoveCount = ({ entry }: { entry: Chapter }) => (
 /**
  * The chapter's progress as one blue bar: the
  * share of moves that aren't due (new moves count as due), so a full bar means
- * nothing to study. `showPercent` labels that share just above the bar, over
- * the point where blue gives way to gray — the selected chapter gets it.
+ * nothing to study.
  */
 // Roughly the breakdown card's width, to decide whether it fits to the left.
 const BREAKDOWN_WIDTH = 240;
 
-const ChapterProgress = ({ entry, showPercent = false }: { entry: Chapter; showPercent?: boolean }) => {
+const ChapterProgress = ({ entry }: { entry: Chapter }) => {
   const due = dueCount(entry);
   const share = entry.enabledCount ? 100 - pct(due, entry.enabledCount) : 0;
   // Hovering opens the same breakdown the board's progress bar shows. The
@@ -89,7 +88,6 @@ const ChapterProgress = ({ entry, showPercent = false }: { entry: Chapter; showP
         onMouseLeave={() => setAnchor(null)}
       >
         <span className="chapter-bars" style={{ '--share': share } as React.CSSProperties}>
-          {showPercent && <span className="chapter-progress-percent">{Math.round(share)}%</span>}
           <span className="chapter-bar">
             <span className="chapter-bar-fill" style={{ width: `${share}%` }} />
           </span>
@@ -365,23 +363,33 @@ const Repertoire: React.FC<RepertoireProps> = (props) => {
   );
 };
 
-/** Phone stand-in for the panel: the selected chapter, tap to choose another. */
+/**
+ * Phone stand-in for the panel: the selected chapter, with a pop-out button
+ * in the header icon's place to open the full repertoire (to choose another
+ * chapter) and a button to add to it.
+ */
 const CurrentChapterBar = ({ onOpen }: { onOpen: () => void }) => {
   const isDark = useThemeStore((s) => s.theme === 'dark');
   const repertoire = useTrainerStore((s) => s.repertoire);
   const selectedChapterId = useTrainerStore((s) => s.selectedChapterId);
+  const setShowingAddToRepertoireMenu = useTrainerStore((s) => s.setShowingAddToRepertoireMenu);
   const chapter = repertoire.find((c) => c.uuid === selectedChapterId);
   const SideKing = chapter ? kingFor(chapter.trainAs, isDark) : null;
+  const isEmpty = repertoire.length === 0;
 
   return (
-    <button type="button" className="repertoire-current" onClick={onOpen} aria-haspopup="dialog">
-      <span className="panel-icon">
-        <BookOpenIcon />
-      </span>
+    <div className="repertoire-current">
+      <button
+        type="button"
+        className="panel-icon repertoire-back-btn"
+        onClick={onOpen}
+        aria-haspopup="dialog"
+        aria-label="View repertoire"
+        title="View repertoire"
+      >
+        <SquareArrowOutUpRightIcon />
+      </button>
       <span className="repertoire-current-text">
-        <span className="panel-subtitle">
-          Repertoire · {repertoire.length} chapter{repertoire.length === 1 ? '' : 's'}
-        </span>
         <span className="repertoire-current-name">
           <span className="chapter-label">
             {SideKing && (
@@ -392,11 +400,20 @@ const CurrentChapterBar = ({ onOpen }: { onOpen: () => void }) => {
             <span className="repertoire-current-title">{chapter ? chapter.name : 'No chapter selected'}</span>
             {chapter && <MoveCount entry={chapter} />}
           </span>
-          {chapter && <ChapterProgress entry={chapter} showPercent />}
+          {chapter && <ChapterProgress entry={chapter} />}
         </span>
       </span>
-      <ChevronRightIcon className="repertoire-current-chevron" />
-    </button>
+      <button
+        type="button"
+        className={`panel-action repertoire-add-btn ${isEmpty ? 'is-empty' : ''}`}
+        onClick={() => setShowingAddToRepertoireMenu(true)}
+        aria-label="Add to repertoire"
+        title="Add to repertoire"
+      >
+        <LucideUpload size={18} />
+        <span>add</span>
+      </button>
+    </div>
   );
 };
 
