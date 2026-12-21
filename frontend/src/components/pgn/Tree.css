@@ -31,6 +31,13 @@
   min-height: 0;
   padding-right: 0.5rem;
   overflow-y: auto;
+  /* The moves fade out over the last --tree-fade of the scrollport, so a
+     list that's cut off dissolves into the card's square bottom instead of
+     ending on a sliced row. The matching bottom padding lets the last move
+     scroll up clear of the fade, and keeps a list that fits out of it. */
+  --tree-fade: 2.5rem;
+  padding-bottom: var(--tree-fade);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--tree-fade)), transparent);
 }
 
 /* ---------- moves ---------- */

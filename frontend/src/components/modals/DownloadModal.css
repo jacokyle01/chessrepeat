@@ -7,7 +7,7 @@
 /* ---------- top bar: back arrow + title ---------- */
 .download-topbar {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.5rem;
   padding: 1rem 1.5rem 0;
 }
@@ -31,10 +31,6 @@
   height: 1.25rem;
 }
 
-.download-title {
-  font-size: 1rem;
-  color: var(--c-gray-800);
-}
 
 /* ---------- body ---------- */
 .download-body {
@@ -59,10 +55,7 @@
   min-width: 0;
 }
 
-/* wraps rather than truncating, so a long chapter name stays readable on a
-   phone */
 .download-row-hint {
-  overflow-wrap: anywhere;
   font-size: 0.75rem;
   color: var(--c-gray-500);
 }
@@ -73,9 +66,56 @@
   width: 11rem;
 }
 
+/* ---------- file name: a field with the format's extension fixed after it ---------- */
+.download-name {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
+  color: var(--c-gray-700);
+}
+
+.download-name-field {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--c-gray-300);
+  border-radius: 0.375rem;
+  background: var(--c-surface);
+  overflow: hidden;
+  transition: border-color 150ms, box-shadow 150ms;
+}
+
+.download-name-field:focus-within {
+  border-color: var(--c-brand-blue);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-brand-blue) 25%, transparent);
+}
+
+.download-name-field input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  color: var(--c-gray-900);
+}
+
+.download-name-ext {
+  display: flex;
+  align-items: center;
+  padding: 0 0.75rem;
+  border-left: 1px solid var(--c-gray-200);
+  background: var(--c-recessed);
+  font-variant-numeric: tabular-nums;
+  color: var(--c-gray-500);
+}
+
 /* ---------- footer ---------- */
+/* inside the form, which already carries the side padding */
 .download-footer {
-  padding: 0.5rem 1.5rem 1.5rem;
+  padding: 0.5rem 0 1.5rem;
 }
 
 /* The app's primary fill, the same as settings' Save and the add button. */

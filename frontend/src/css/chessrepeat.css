@@ -117,7 +117,7 @@
 }
 
 /* Narrow card (phones, the two-column layout): the header buttons tighten
-   up so the "Chapter" title keeps its room, but keep their labels. */
+   up so the "Chapter" title keeps its room. */
 @container pgn-card (max-width: 480px) {
   .toggle-comments-btn {
     padding: 0.25rem;
@@ -126,14 +126,6 @@
   .toggle-comments-btn svg {
     width: 1.125rem;
     height: 1.125rem;
-  }
-}
-
-/* Phones: the header buttons go icon-only. */
-@media (max-width: 767.98px) {
-  .toggle-comments-btn span,
-  .engine-toggle-btn span {
-    display: none;
   }
 }
 

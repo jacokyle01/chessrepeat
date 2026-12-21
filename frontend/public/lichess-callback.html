@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Signing in…</title>
+  </head>
+  <body>
+    <p>Signing in…</p>
+    <script>
+      // Lichess redirects here after the consent screen. Hand the result
+      // to the window that opened us (same origin only) and close.
+      (function () {
+        var p = new URLSearchParams(window.location.search);
+        if (window.opener) {
+          window.opener.postMessage(
+            {
+              type: 'chessrepeat:lichess-callback',
+              code: p.get('code'),
+              state: p.get('state'),
+              error: p.get('error'),
+            },
+            window.location.origin,
+          );
+        }
+        window.close();
+      })();
+    </script>
+  </body>
+</html>

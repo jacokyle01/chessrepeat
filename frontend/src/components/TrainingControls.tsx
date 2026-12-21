@@ -10,7 +10,7 @@ import {
   Settings2,
   SquarePen,
 } from 'lucide-react';
-import { EXAMPLE_CHAPTER_NAME, useTrainerStore } from '../store/state';
+import { isExampleChapterName, useTrainerStore } from '../store/state';
 import './TrainingControls.css';
 // import SettingsButton from './SettingsButton';
 // import { bookI, recallI, gearI } from './Icons'; // Update the path if necessary
@@ -32,15 +32,20 @@ const Controls = () => {
   const updateDueCounts = useTrainerStore((s) => s.updateDueCounts);
 
   const repertoire = useTrainerStore((s) => s.repertoire);
+  const shakeTip = useTrainerStore((s) => s.shakeTip);
+  // Nothing to study or edit yet: don't switch modes, just shake the tip,
+  // which says to add first. Returns whether the click was swallowed.
+  const shakeIfEmpty = () => {
+    if (repertoire.length > 0) return false;
+    shakeTip();
+    return true;
+  };
   const selectedChapterId = useTrainerStore((s) => s.selectedChapterId);
   const name = repertoire.find((c) => c.uuid === selectedChapterId)?.name || '';
 
   // Nudge new users toward their first review: when the seeded example
   // chapter is selected but no training mode is active yet, make Study pop.
-  // Compared loosely — the name survives an IDB round trip and a server fetch,
-  // and an exact match would silently drop the nudge over a stray space.
-  const promptExample =
-    !method && name.trim().toLowerCase() === EXAMPLE_CHAPTER_NAME.toLowerCase();
+  const promptExample = !method && isExampleChapterName(name);
 
   // The raised chip behind the active pill is positioned from the active
   // button's own box, so it slides (and resizes) between modes. The buttons
@@ -78,6 +83,7 @@ const Controls = () => {
           ref={method === 'study' ? activeRef : undefined}
           title="Study"
           onClick={() => {
+            if (shakeIfEmpty()) return;
             setTrainingMethod('study');
             setNextTrainable();
             updateDueCounts();
@@ -93,7 +99,10 @@ const Controls = () => {
         {/* EDIT */}
         <button
           ref={method === 'edit' ? activeRef : undefined}
-          onClick={() => setTrainingMethod('edit')}
+          onClick={() => {
+            if (shakeIfEmpty()) return;
+            setTrainingMethod('edit');
+          }}
           title="Edit"
           className={`control-tab-btn training-btn training-btn-edit ${
             method === 'edit' ? 'is-active' : ''

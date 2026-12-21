@@ -24,7 +24,6 @@ import { parseSan } from 'chessops/san';
 import { MantineProvider } from '@mantine/core';
 import { formatTime } from './util/time';
 import {
-  Cpu,
   FileIcon,
   FolderCog2Icon,
   MessageSquareOff,
@@ -69,6 +68,7 @@ import { useDisplayStore } from './store/display';
 import { useEngineStore } from './store/engine';
 import { searchableFen, useEngine } from './hooks/useEngine';
 import EngineAnalysis from './components/engine/EngineAnalysis';
+import SwitchButton from './components/common/Switch';
 
 //TODO we should use chessops library to get promotion role instead of regex..
 // unclear if trainingContext stores enough state to get promotion role dynamically
@@ -607,20 +607,6 @@ export const Chessrepeat = () => {
                       {chapter?.enabledCount ?? 0} move{chapter?.enabledCount === 1 ? '' : 's'}
                     </span>
                   </div>
-                  {/* hidden in Study, where the engine sits out */}
-                  {!isTraining && (
-                    <button
-                      type="button"
-                      onClick={() => setEngineOn(!engineOn)}
-                      className={`panel-action engine-toggle-btn ${engineOn ? 'is-on' : ''}`}
-                      aria-pressed={engineOn}
-                      aria-label={engineOn ? 'Turn engine off' : 'Turn engine on'}
-                      title={engineOn ? 'Turn engine off' : 'Turn engine on'}
-                    >
-                      <Cpu />
-                      <span>{engineOn ? 'disable engine' : 'enable engine'}</span>
-                    </button>
-                  )}
                   <button
                     type="button"
                     onClick={() => setShowComments((v) => !v)}
@@ -630,8 +616,18 @@ export const Chessrepeat = () => {
                     title={showComments ? 'Hide comments' : 'Show comments'}
                   >
                     {showComments ? <MessageSquareOff /> : <MessageSquareText />}
-                    <span>{showComments ? 'hide comments' : 'show comments'}</span>
                   </button>
+                  {/* hidden in Study, where the engine sits out */}
+                  {!isTraining && (
+                    <div className={`engine-switch ${engineOn ? 'is-on' : ''}`}>
+                      <SwitchButton
+                        checked={engineOn}
+                        onChange={setEngineOn}
+                        aria-label="Engine"
+                        title={engineOn ? 'Turn engine off' : 'Turn engine on'}
+                      />
+                    </div>
+                  )}
                 </div>
                 {engineActive && <EngineAnalysis fen={boardFen} />}
                 <div className="pgn-tree-scroll">

@@ -110,13 +110,6 @@
   color: var(--c-gray-900);
 }
 
-/* ---------- the ✗ shown when a guess was wrong ----------
-   Sized by the shared `.tip-icon svg` rules like every other glyph, and boxed
-   on the same gray — only the color says it's a miss. */
-.tip-cross {
-  color: var(--c-red-500);
-}
-
 /* ---------- alternate-move icon, which is gold rather than gray ---------- */
 .tip-icon-alternate svg {
   width: 2rem;
@@ -193,5 +186,33 @@
   .tip:has(.tip-actions) .tip-icon svg {
     width: 26px;
     height: 26px;
+  }
+}
+
+/* ---------- shake ----------
+   Study / Edit clicked with an empty repertoire: the tip saying to add first
+   shakes so the click visibly lands somewhere. */
+.tip-shake {
+  animation: tip-shake 400ms ease-in-out;
+}
+
+@keyframes tip-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tip-shake {
+    animation: none;
   }
 }

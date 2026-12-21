@@ -1,0 +1,21 @@
+/* A square, view-only board that fills its container's width. The board
+   graphic and pieces come from the app's theme (.blue / merida). */
+.mini-board {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 0.25rem;
+}
+
+.mini-board-cg {
+  position: absolute;
+  inset: 0;
+}
+
+/* nothing on a preview is clickable */
+.mini-board .cg-wrap,
+.mini-board cg-board {
+  cursor: inherit;
+  pointer-events: none;
+}

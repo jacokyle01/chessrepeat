@@ -1,12 +1,6 @@
 import { ReactNode, useEffect, useState } from 'react';
 import { useTrainerStore } from '../store/state';
-import {
-  GraduationCapIcon,
-  HistoryIcon,
-  LucideRepeat2,
-  MousePointer,
-  XIcon,
-} from 'lucide-react';
+import { GraduationCapIcon, HistoryIcon, LucideRepeat2, MousePointer, XIcon } from 'lucide-react';
 import { Explorer } from './Explorer';
 import { Chapter } from '../types/training';
 import { forEachNode } from '../util/tree';
@@ -29,6 +23,7 @@ type TipProps = {
   iconClassName?: string;
   actions?: TipAction[];
   grayIcon?: boolean;
+  className?: string;
 };
 
 const Tip = ({
@@ -40,8 +35,9 @@ const Tip = ({
   iconClassName = '',
   actions,
   grayIcon = true,
+  className = '',
 }: TipProps) => (
-  <div className="tip">
+  <div className={`tip ${className}`}>
     <div className="tip-main">
       <div className="tip-icon-slot">
         <div className={`tip-icon ${grayIcon ? 'is-boxed' : ''} ${iconClassName}`}>{icon}</div>
@@ -64,13 +60,20 @@ const Tip = ({
   </div>
 );
 
-const EmptyRepertoire = () => (
-  <Tip
-    icon={<GraduationCapIcon />}
-    title="Repertoire is empty"
-    description={'Click "Add to Repertoire" to get started!'}
-  />
-);
+// Keyed on the shake count so each bump remounts the tip and replays the
+// animation; 0 (never bumped) doesn't shake on first render.
+const EmptyRepertoire = () => {
+  const tipShake = useTrainerStore((s) => s.tipShake);
+  return (
+    <Tip
+      key={tipShake}
+      className={tipShake ? 'tip-shake' : ''}
+      icon={<GraduationCapIcon />}
+      title="Repertoire is empty"
+      description={'Add to repertoire to begin training'}
+    />
+  );
+};
 
 const Unselected = () => (
   <Tip
@@ -117,10 +120,13 @@ const NothingToStudy = ({ chapter }: { chapter: Chapter }) => {
     if (next === null) return;
     const wait = next - Date.now();
     if (wait > MAX_WAKE_MS) return;
-    const id = setTimeout(() => {
-      updateDueCounts();
-      setNextTrainable();
-    }, Math.max(wait, 0) + 500);
+    const id = setTimeout(
+      () => {
+        updateDueCounts();
+        setNextTrainable();
+      },
+      Math.max(wait, 0) + 500,
+    );
     return () => clearTimeout(id);
   }, [next, setNextTrainable, updateDueCounts]);
 
@@ -196,7 +202,7 @@ export const UserTip = () => {
     case 'fail':
       return (
         <Tip
-          icon={<XIcon className="tip-cross" />}
+          icon={<XIcon />}
           title={`${lastGuess} is incorrect`}
           description={`${isWhite ? 'White' : 'Black'} plays ${san}`}
           actions={[

@@ -161,3 +161,38 @@
   font-size: 0.75rem;
   color: var(--c-gray-500);
 }
+
+/* ---------- title + subtitle at the top of a dialog ----------
+   Shared by Settings and Add to repertoire: sits beside the back arrow,
+   with the dialog's tab picker on its own full-width row underneath. */
+.modal-heading {
+  flex: 1;
+  min-width: 0;
+  /* lines the title's cap height up with the back arrow */
+  padding-top: 0.125rem;
+}
+
+.modal-heading-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--c-gray-900);
+}
+
+.modal-heading-subtitle {
+  margin: 0.125rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--c-gray-500);
+}
+
+.control-tab.modal-heading-tabs {
+  display: flex;
+  margin: 0.875rem 1.5rem 0;
+}
+
+.modal-heading-tabs .segmented-btn {
+  flex: 1;
+  justify-content: center;
+}

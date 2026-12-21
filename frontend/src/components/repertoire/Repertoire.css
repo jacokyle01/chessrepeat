@@ -49,12 +49,14 @@
   color: var(--c-on-accent);
 }
 
-/* Nothing imported yet — ring the add button so the empty state has an
-   obvious next step. */
-.repertoire-add-btn.is-empty {
-  box-shadow:
-    0 0 0 2px var(--c-surface),
-    0 0 0 6px rgb(250 204 21 / 0.5);
+/* Add is the obvious next step — nothing imported yet, or the example
+   chapter studied dry — so it takes Study's first-run pulse
+   (TrainingControls.css), same blue ring. */
+.repertoire-add-btn.is-empty,
+.repertoire-add-btn.is-prompted {
+  --ring-pulse: rgb(59 130 246 / 0.85);
+  --ring-pulse-out: rgb(59 130 246 / 0);
+  animation: ring-pulse 1.5s ease-out infinite;
 }
 
 .repertoire-sync {
@@ -85,7 +87,14 @@
 
 /* Square and unframed — the rows run edge to edge inside the card, with only
    the hairlines between them separating one from the next. */
+/* One grid for every row, so the columns line up down the list: index,
+   king, name (as wide as the longest name, ellipsizing when the panel is
+   narrow), progress bar, move count, and the row's buttons at the far end.
+   Each row and its .chapter are subgrids spanning all of it. */
 .repertoire-group {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, max-content) auto auto 1fr;
+  column-gap: 0.5rem;
   margin: 0;
   background: var(--c-surface);
 }
@@ -100,6 +109,9 @@
    2px frame around the cards): these divide items *inside* one surface, so
    they have to read as lighter than anything that outlines a surface. */
 .chapter-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
   border-bottom: 1px solid var(--c-hairline);
 }
 
@@ -119,10 +131,17 @@
    count on the left; progress bar and settings gear at the far end. Padding
    is kept tight so the rows stay compact. */
 .chapter {
-  display: flex;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
   align-items: center;
   padding: 0.125rem 0.5rem 0.125rem 0.75rem;
   cursor: pointer;
+}
+
+/* the grid's column gap does the spacing the king's padding used to */
+.chapter > .chapter-side {
+  padding-right: 0;
 }
 
 /* Darker than the selected row's fill: hover is momentary and under the
@@ -154,7 +173,6 @@
   flex-shrink: 0;
   /* just wide enough for two tabular digits, so names still line up past 9 */
   min-width: 1.125rem;
-  padding-right: 0.25rem;
   text-align: left;
   font-variant-numeric: tabular-nums;
   font-size: 0.875rem;
@@ -163,18 +181,10 @@
   color: var(--c-gray-900);
 }
 
-.chapter-title {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  align-items: center;
-  gap: 0.5rem;
-  white-space: nowrap;
-  font-size: 1rem;
-  font-weight: 300;
-}
-
 .chapter-name {
+  min-width: 0;
+  margin: 0;
+  font-weight: 400;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -188,23 +198,30 @@
   color: var(--c-gray-900);
 }
 
-/* Move total, right after the name: quiet, since it's
-   context rather than work. */
+/* Move total, after the progress bar, on a small gray chip: quiet, since
+   it's context rather than work. */
 .chapter-move-count {
   flex-shrink: 0;
+  justify-self: start;
+  padding: 0.1875rem 0.375rem;
+  border-radius: 0.25rem;
+  background: var(--c-gray-100);
   font-size: 0.6875rem;
   font-variant-numeric: tabular-nums;
   line-height: 1;
-  color: var(--c-gray-500);
+  white-space: nowrap;
+  color: var(--c-gray-600);
 }
 
-
-.chapter-row.is-selected .chapter-move-count {
+/* the selected and hovered rows are gray already, so the chip steps darker */
+.chapter-row.is-selected .chapter-move-count,
+.chapter:hover .chapter-move-count {
+  background: var(--c-gray-300);
   color: var(--c-gray-800);
 }
 
-/* Side / name / move count, then the progress bar at the far right before
-   the chevron, all on one bottom line. */
+/* Side / name / move count, then the progress bar right after them, all
+   on one bottom line. */
 .chapter-label,
 .chapter-progress {
   display: flex;
@@ -224,11 +241,14 @@
   align-self: flex-end;
 }
 
+/* Its own column, right after the name. The negative margins pull the
+   hover padding back so the bar itself sits a normal gap from the name and
+   the move count. */
 .chapter-progress {
   flex-shrink: 0;
-  margin-left: auto;
   /* room around the bar for the hover fill */
-  padding: 0.3125rem 0.375rem;
+  padding: 0.1875rem;
+  margin: 0 -0.1875rem;
   border-radius: 0.375rem;
   cursor: default;
   transition: background 150ms;
@@ -258,20 +278,21 @@
   transform: translate(0.5rem, -50%);
 }
 
-/* the share that's not due, in blue on a faint track */
-.chapter-bars {
-  position: relative;
-  display: flex;
-  flex-direction: column;
+/* the share that's not due, as a blue fill in a faint rectangle */
+.chapter-bar {
+  display: block;
   width: 2.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--c-gray-200);
+  transition: background 150ms;
 }
 
-.chapter-bar {
-  height: 6px;
-  border-radius: 999px;
-  background: var(--c-gray-200);
-  overflow: hidden;
-  transition: background 150ms;
+.chapter-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--c-brand-blue);
 }
 
 /* The hovered row is itself gray-200, which would swallow the track, so the
@@ -289,13 +310,6 @@
    a step darker there as well. */
 .chapter-row.is-selected .chapter-bar {
   background: var(--c-gray-300);
-}
-
-.chapter-bar-fill {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--c-brand-blue);
 }
 
 .chapter-btn-label {
@@ -317,8 +331,7 @@
    modal. Kept faint until pointed at so it reads as an affordance, not a
    control. */
 .chapter-menu {
-  flex-shrink: 0;
-  margin-left: auto;
+  justify-self: end;
   display: flex;
 }
 

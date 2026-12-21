@@ -66,8 +66,9 @@ const SettingsModal: React.FC<{
 
   return (
     <dialog open className="settings-dialog">
-      {/* Top bar: back out of the dialog, then the section picker (drawn like
-          the Study / Edit picker), and the help link at the end. */}
+      {/* Top bar: back out of the dialog, the title and what it's for, and the
+          help link at the end. The section picker (drawn like the Study /
+          Edit picker) gets its own row below. */}
       <div className="settings-topbar">
         <button
           type="button"
@@ -78,18 +79,10 @@ const SettingsModal: React.FC<{
         >
           <ArrowLeftIcon />
         </button>
-        <SegmentedControl<SettingsSection>
-          className="settings-tabs"
-          ariaLabel="Settings section"
-          value={section}
-          onChange={setSection}
-          options={[
-            { value: 'display', label: 'Display' },
-            { value: 'algorithm', label: 'Algorithm' },
-            // no keyboard on a phone, so nothing to list
-            ...(isPhone ? [] : [{ value: 'shortcuts' as const, label: 'Shortcuts' }]),
-          ]}
-        />
+        <div className="modal-heading">
+          <h2 className="modal-heading-title">Settings</h2>
+          <p className="modal-heading-subtitle">The board, and how training picks moves.</p>
+        </div>
         <a
           href="https://github.com/jacokyle01/chessrepeat#spaced-repetition-in-chessrepeat"
           target="_blank"
@@ -103,6 +96,18 @@ const SettingsModal: React.FC<{
           </span>
         </a>
       </div>
+      <SegmentedControl<SettingsSection>
+        className="settings-tabs modal-heading-tabs"
+        ariaLabel="Settings section"
+        value={section}
+        onChange={setSection}
+        options={[
+          { value: 'display', label: 'Display' },
+          { value: 'algorithm', label: 'Algorithm' },
+          // no keyboard on a phone, so nothing to list
+          ...(isPhone ? [] : [{ value: 'shortcuts' as const, label: 'Shortcuts' }]),
+        ]}
+      />
 
       <div className="settings-body">
         {section === 'display' && (

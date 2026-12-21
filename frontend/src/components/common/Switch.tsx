@@ -7,6 +7,8 @@ type SwitchButtonProps = {
   onChange: (checked: boolean) => void;
   id?: string;
   "aria-labelledby"?: string;
+  "aria-label"?: string;
+  title?: string;
 };
 
 export default function SwitchButton({ checked, onChange, ...rest }: SwitchButtonProps) {

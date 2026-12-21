@@ -37,7 +37,7 @@
   font-size: clamp(0.9rem, 5vw, 1.875rem);
   /* gap is in `em`, so it tightens automatically as the font-size shrinks;
      min keeps it from collapsing entirely on the narrowest phones. */
-  gap: clamp(0.3rem, 2vw, 0.75em);
+  gap: clamp(0.3rem, 1vw, 0.75em);
   /* TODO put in root component */
   margin-top: 0.375rem;
   padding-bottom: 0.25rem;
@@ -112,8 +112,74 @@
 
 #header .header-actions > * + *::before {
   content: '\00b7';
+  /* line-height 1 so the dot (at the header's scaled-up font-size on
+     phones) doesn't make the links taller than their icons */
+  line-height: 1;
   margin-right: 0.5rem;
   color: var(--c-gray-300);
+}
+
+/* ---- light / dark switch, far right of the bar ----
+   A recessed track holding a sun and a moon; the knob slides under the
+   active one. No dot before it: it's a control, not another link. */
+#header .header-actions > .theme-toggle::before {
+  content: none;
+}
+
+#header .theme-toggle {
+  position: relative;
+  isolation: isolate;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  margin-left: 0.25rem;
+  padding: 0.1875rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: var(--c-recessed);
+  cursor: pointer;
+}
+
+/* each glyph is a segment, with the same transparent border the Study/Edit
+   buttons carry so the chip measured against it lines up */
+#header .theme-toggle svg {
+  position: relative;
+  z-index: 2;
+  box-sizing: content-box;
+  width: 0.875rem;
+  height: 0.875rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid transparent;
+  color: var(--c-gray-500);
+  transition: color 200ms;
+}
+
+#header .theme-toggle:hover svg {
+  color: var(--c-gray-800);
+}
+
+/* the active side sits on the white chip, dark like the active Study/Edit */
+#header .theme-toggle:not(.is-dark) svg:first-of-type,
+#header .theme-toggle.is-dark svg:last-of-type {
+  color: var(--c-gray-900);
+}
+
+/* the raised white chip from .control-tab-chip, sliding between the two */
+#header .theme-toggle-knob {
+  position: absolute;
+  z-index: 1;
+  top: 0.1875rem;
+  bottom: 0.1875rem;
+  left: 0.1875rem;
+  width: calc(50% - 0.1875rem);
+  border: 1px solid var(--c-gray-400);
+  border-radius: 0.375rem;
+  background: var(--c-surface);
+  transition: transform 200ms;
+}
+
+#header .theme-toggle.is-dark .theme-toggle-knob {
+  transform: translateX(100%);
 }
 
 /* Other users on the same repertoire, sitting in the same recessed light-grey
@@ -138,7 +204,6 @@
   width: 1.125rem;
   border-radius: 0.25rem;
 }
-
 
 /* Ring color encodes the peer's access: `train` collaborators get the light
    blue, everyone with full access (owner, `edit`) gets the dark one. */
@@ -189,8 +254,16 @@
   margin-right: 0.5rem;
 }
 
+/* Same pairing as the progress bars: "chess" is the gray of the track (a
+   step darker than the bar's gray-200 so it holds up as text; the ramp
+   flips in dark mode, so it stays a mid gray there too) and "repeat" the
+   brand-blue fill. */
+#header > .logo-wrap {
+  color: var(--c-gray-400);
+}
+
 #header > .logo-wrap .accent {
-  color: var(--c-wordmark-accent);
+  color: var(--c-brand-blue);
 }
 
 /* Lighter than the wordmark so the links read as secondary chrome. */
@@ -254,6 +327,62 @@
   }
 }
 
+/* "log in" / "register": ordinary-sized buttons in fixed rem, rather than
+   scaling with the wordmark. Placed after the base and container rules
+   (equal specificity) so it wins over both. */
+#header .header-signin {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  padding: 0.375rem 0.875rem;
+  border-radius: 0.375rem;
+  background: var(--c-recessed);
+  color: var(--c-gray-700);
+  transition:
+    background-color 150ms,
+    color 150ms;
+}
+
+/* The shared .header-link span clips with overflow: hidden, which would
+   cut off the descender of the "g". */
+#header .header-signin span {
+  overflow: visible;
+}
+
+#header .header-link.header-signin svg {
+  width: 0.9em;
+  height: 0.9em;
+}
+
+#header .header-signin:hover {
+  background: var(--c-gray-200);
+  color: var(--c-gray-900);
+}
+
+/* "register" is the call to action of the pair, so it takes the brand fill. */
+#header .header-signin.header-register {
+  background: var(--c-brand-blue);
+  color: var(--c-on-accent);
+}
+
+#header .header-signin.header-register:hover {
+  background: var(--c-accent-strong);
+  color: var(--c-on-accent);
+}
+
+/* Center the buttons on the wordmark's vertical middle. Scoped with :has so
+   the signed-in identity track keeps its own bottom alignment. */
+#header:has(.header-signin) > .logo-wrap,
+#header > .header-auth:has(.header-signin) {
+  align-self: center;
+}
+
+/* Centered on each other, the shared leaf margin would only throw them off. */
+#header:has(.header-signin) > .logo-wrap,
+#header .header-link.header-signin {
+  margin-bottom: 0;
+}
+
 /* ---- phone header ----
    Below the two-column layout the bar is one short row: everything centered
    on a single axis instead of bottom-aligned (the per-leaf margin nudges above
@@ -270,13 +399,6 @@
   #header .header-auth,
   #header .header-actions {
     align-items: center;
-  }
-
-  /* Centering the boxes leaves "log in" looking a pixel high: the
-     wordmark's lowercase sits low in its line box, the smaller label's
-     doesn't. Nudging the label down puts the two x-heights on one center. */
-  #header .header-signin {
-    transform: translateY(0.0625rem);
   }
 
   #header .logo-wrap,
@@ -298,10 +420,10 @@
     height: 1rem;
   }
 
-  /* The sign-in label is the only text kept in the bar; at the header's
-     scaled-up font-size it outweighed the wordmark. */
+  /* a touch more compact on phones so both fit beside the wordmark */
   #header .header-signin {
     font-size: 0.8125rem;
+    padding: 0.3125rem 0.75rem;
   }
 
   #header .header-avatar {
@@ -449,7 +571,10 @@
   white-space: nowrap;
   background: transparent;
   color: var(--c-gray-500);
-  transition: color 200ms, background 200ms, border-color 200ms;
+  transition:
+    color 200ms,
+    background 200ms,
+    border-color 200ms;
 }
 
 /* The chip that marks the active segment. Position/size come from CSS vars
@@ -467,7 +592,12 @@
   border-radius: 0.375rem;
   background: var(--c-surface);
   transform: translateX(var(--active-tab-left, 0));
-  transition: transform 200ms, width 200ms, height 200ms, top 200ms, opacity 200ms;
+  transition:
+    transform 200ms,
+    width 200ms,
+    height 200ms,
+    top 200ms,
+    opacity 200ms;
 }
 
 /* nothing selected (or not measured yet): fade the chip out where it stands */
@@ -551,7 +681,9 @@
   border-radius: 0.375rem;
   font-size: 0.875rem;
   color: var(--c-slate-600);
-  transition: color 150ms, background-color 150ms;
+  transition:
+    color 150ms,
+    background-color 150ms;
 }
 
 .panel-action:hover:not(:disabled) {
@@ -585,7 +717,9 @@
   container-type: inline-size;
   container-name: pgn-card;
   background: var(--c-surface);
-  border-radius: 0.75rem;
+  /* square bottom: the move list runs out of it, fading, rather than
+     being closed off */
+  border-radius: 0.75rem 0.75rem 0 0;
   border: var(--border-w) solid var(--c-line);
 }
 
@@ -600,9 +734,9 @@
    scroll container — padding here would inset that container and take its
    scrollbar with it. The moves are held off the scrollbar by `.tree-body`'s
    padding instead, which sits *inside* the scrollport. */
+/* no bottom padding: the tree's fade (Tree.css) runs to the card's edge */
 .pgn-tree-scroll {
   max-height: 30vh;
-  padding: 0 0 0.5rem;
   overflow-y: auto;
 }
 
@@ -794,10 +928,15 @@
   }
 
   /* usertip fills the remaining 1fr row beneath the board/controls */
+  /* The padding + matching negative margin leave the tip where it was but
+     give it 6px of room either side inside the scroller, so its shake
+     (UserTip.css) doesn't overflow and flash a scrollbar. */
   .area-usertip {
     overflow: auto;
     min-height: 0;
     max-height: none;
+    padding-inline: 6px;
+    margin-inline: -6px;
   }
 
   .area-comment {

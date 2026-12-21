@@ -75,27 +75,21 @@
   color: var(--c-gray-700);
 }
 
-/* Header toggle: the add button's pill (Repertoire.css), in gray — light
-   while off, solid while the engine is on. Doubled class beats
-   .panel-action, which layout.css defines later in the cascade. */
-.panel-action.engine-toggle-btn {
-  padding: 0.375rem 0.625rem;
-  background: var(--c-gray-200);
-  color: var(--c-gray-700);
-  font-weight: 700;
+/* Header switch: pinned to the chapter header's right edge, a CPU glyph
+   beside the shared slider. The glyph darkens while the engine is on. */
+.engine-switch {
+  margin-left: auto;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
 }
 
-.panel-action.engine-toggle-btn:hover {
-  background: var(--c-gray-300);
-  color: var(--c-gray-800);
+/* Squared off, like the chapter progress bar, rather than the shared
+   switch's pill (Settings keeps the pill). */
+.engine-switch .switch {
+  border-radius: 0.25rem;
 }
 
-.panel-action.engine-toggle-btn.is-on {
-  background: var(--c-gray-600);
-  color: var(--c-surface);
-}
-
-.panel-action.engine-toggle-btn.is-on:hover {
-  background: var(--c-gray-700);
-  color: var(--c-surface);
+.engine-switch .switch-knob {
+  border-radius: 0.125rem;
 }

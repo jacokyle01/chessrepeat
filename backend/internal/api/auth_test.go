@@ -157,6 +157,7 @@ func TestLogin_SignupPicture(t *testing.T) {
 	}{
 		{"defaults to provider photo", "https://lh3.googleusercontent.com/a/x", "", http.StatusOK, "https://lh3.googleusercontent.com/a/x"},
 		{"body overrides provider photo", "https://lh3.googleusercontent.com/a/x", storageURL, http.StatusOK, storageURL},
+		{"github avatar", "https://avatars.githubusercontent.com/u/1?v=4", "", http.StatusOK, "https://avatars.githubusercontent.com/u/1?v=4"},
 		{"accepts new-style bucket host", "", "https://proj.firebasestorage.app/avatars/u/avatar.jpg", http.StatusOK, "https://proj.firebasestorage.app/avatars/u/avatar.jpg"},
 		{"no picture anywhere is fine", "", "", http.StatusOK, ""},
 		{"trims whitespace", "", "  " + storageURL + "  ", http.StatusOK, storageURL},

@@ -1,5 +1,5 @@
 import { SiDiscord, SiGithub } from 'react-icons/si';
-import { LogIn, LogOut, Moon, Sun, User } from 'lucide-react';
+import { LogOut, Moon, Sun, User } from 'lucide-react';
 import { useAuthStore } from '../store/auth';
 import { useThemeStore } from '../store/theme';
 import { useTrainerStore, type Peer } from '../store/state';
@@ -66,14 +66,27 @@ export function Header({ connectedUsers, incomingCollaboratorsCount = 0 }: Props
             </button>
           </div>
         ) : (
-          // A bare link rather than the identity track: there's no one to
-          // show yet, and outside the track it sits on the wordmark's line
-          // like the links on the right.
+          // Buttons rather than the identity track: there's no one to show
+          // yet. Centered on the wordmark.
           showSignIn && (
-            <button type="button" onClick={openLogin} className="header-link header-signin" title="Log in">
-              <span>log in</span>
-              <LogIn />
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => openLogin('signin')}
+                className="header-link header-signin"
+                title="Log in"
+              >
+                <span>Log in</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => openLogin('signup')}
+                className="header-link header-signin header-register"
+                title="Register"
+              >
+                <span>Register</span>
+              </button>
+            </>
           )
         )}
 
@@ -104,22 +117,6 @@ export function Header({ connectedUsers, incomingCollaboratorsCount = 0 }: Props
       </div>
 
       <div className="header-actions">
-        {/* Labelled by what it switches *to*, the way "hide comments" is, so
-            the icon and the words say the same thing. First in the cluster, so
-            the dot separator falls between it and the links rather than
-            before it. */}
-        <button
-          type="button"
-          onClick={toggleTheme}
-          className="header-link"
-          aria-pressed={isDark}
-          aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-          title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-        >
-          <span>{isDark ? 'light mode' : 'dark mode'}</span>
-          {isDark ? <Sun /> : <Moon />}
-        </button>
-
         <a
           href="https://discord.gg/xhjra9W6Bh"
           target="_blank"
@@ -141,6 +138,22 @@ export function Header({ connectedUsers, incomingCollaboratorsCount = 0 }: Props
           <span>view github</span>
           <SiGithub />
         </a>
+
+        {/* Light / dark as a sliding switch, last in the bar: the knob sits
+            under the sun in light mode and slides under the moon in dark. */}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={isDark}
+          aria-label="Dark mode"
+          title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+          onClick={toggleTheme}
+          className={`theme-toggle ${isDark ? 'is-dark' : ''}`}
+        >
+          <span className="theme-toggle-knob" aria-hidden="true" />
+          <Sun aria-hidden="true" />
+          <Moon aria-hidden="true" />
+        </button>
       </div>
     </div>
   );

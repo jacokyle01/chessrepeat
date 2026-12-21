@@ -14,15 +14,19 @@ export type AuthUser = {
   picture?: string;
 };
 
+// Which tab the login overlay opens on.
+export type LoginMode = 'signin' | 'signup';
+
 type AuthState = {
   user: AuthUser | null;
   // Whether the login overlay is open. Replaces the old /login route.
   showLogin: boolean;
+  loginMode: LoginMode;
 
   isAuthenticated: () => boolean;
 
   setUser: (user: AuthUser | null) => void;
-  openLogin: () => void;
+  openLogin: (mode?: LoginMode) => void;
   closeLogin: () => void;
   clearAuth: () => void;
 };
@@ -30,12 +34,13 @@ type AuthState = {
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   showLogin: false,
+  loginMode: 'signin',
 
   isAuthenticated: () => !!get().user,
 
   setUser: (user) => set({ user }),
 
-  openLogin: () => set({ showLogin: true }),
+  openLogin: (mode = 'signin') => set({ showLogin: true, loginMode: mode }),
   closeLogin: () => set({ showLogin: false }),
 
   clearAuth: () => {

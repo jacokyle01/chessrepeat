@@ -1,69 +1,199 @@
-// Starter repertoires offered in the Add to Repertoire dialog. Each is a
-// single chapter of mainstream theory, short enough to learn in a few
-// sessions, imported through the same chapterFromPgn path as a pasted PGN.
-// Add one by appending an entry — the dialog lists whatever is here.
+// The library offered in the Add to Repertoire dialog. Each entry is one
+// chapter, imported through the same chapterFromPgn path as a pasted PGN.
+//
+// The PGNs live in ./library/<id>.pgn and are fetched only when a chapter is
+// added, so the ~1 MB of annotated lines stays out of the main bundle. To add
+// one, drop its PGN in ./library and append an entry here with the same id.
+
+export type Author = { title?: string; name: string };
 
 export type PremadeRepertoire = {
   id: string;
   name: string;
   trainAs: 'white' | 'black';
   description: string;
-  pgn: string;
+  /** Where the opening starts, as SAN moves from the initial position — the
+      position its library card shows. */
+  preview: string;
+  /** Moves you'd train — the trainAs side's moves in the PGN, as the
+      chapter's move count will read once added. Keep in step with the file. */
+  moves: number;
+  /** The course's authors as Chessable credits them, shown (and
+      searchable) in the library. Title is the chess title — GM, IM, FM,
+      WIM, CM… — left out when unknown. */
+  authors?: Author[];
+};
+
+const pgnFiles = import.meta.glob<string>('./library/*.pgn', { query: '?raw', import: 'default' });
+
+/** The PGN text of a library chapter, loaded on demand. */
+export const loadPremadePgn = async (id: string): Promise<string> => {
+  const load = pgnFiles[`./library/${id}.pgn`];
+  if (!load) throw new Error(`No PGN for library chapter "${id}"`);
+  return load();
 };
 
 export const PREMADE_REPERTOIRES: PremadeRepertoire[] = [
+  // ---------- White ----------
   {
-    id: 'italian-white',
-    name: 'Italian Game',
+    id: 'e4-e5-semi-open-white',
+    name: '1.e4: 1…e5 and Semi-open Defenses',
     trainAs: 'white',
-    description: 'Quiet Giuoco Piano setup with c3 and d3 against 1…e5.',
-    pgn: `1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5
-(3... Nf6 4. d3 Be7 5. O-O O-O 6. Re1 d6 7. c3)
-4. c3 Nf6
-(4... d6 5. d4 exd4 6. cxd4 Bb6 7. Nc3)
-5. d3 d6
-(5... a6 6. O-O d6 7. a4)
-6. O-O O-O
-(6... a6 7. a4 O-O 8. Re1)
-7. Re1 a6 8. a4 Ba7 9. h3 *`,
+    preview: 'e4 e5 Nf3 Nc6 Bc4',
+    moves: 273,
+    description: 'The Italian against 1…e5, plus the Pirc, Scandinavian, 1…Nc6 and 1…b6.',
   },
   {
-    id: 'london-white',
-    name: 'London System',
+    id: 'scotch-white',
+    name: 'Scotch Game',
     trainAs: 'white',
-    description: 'One setup with d4, Bf4 and e3 against almost anything.',
-    pgn: `1. d4 d5
-(1... Nf6 2. Bf4 g6 3. e3 Bg7 4. Nf3 O-O 5. Be2 d6 6. h3)
-2. Bf4 Nf6 3. e3 c5
-(3... e6 4. Nf3 Bd6 5. Bg3 O-O 6. Bd3 c5 7. c3 Nc6 8. Nbd2)
-4. c3 Nc6 5. Nd2 e6 6. Ngf3 Bd6 7. Bg3 O-O 8. Bd3 b6 9. Ne5 *`,
+    preview: 'e4 e5 Nf3 Nc6 d4',
+    moves: 88,
+    authors: [{ title: 'WIM', name: 'Fiona Steil-Antoni' }, { title: 'IM', name: 'Alex Astaneh' }],
+    description: 'Short & Sweet: 1.e4 e5 2.Nf3 Nc6 3.d4, opening the centre straight away.',
+  },
+  {
+    id: 'anti-caro-kann-white',
+    name: 'Alien Gambit',
+    trainAs: 'white',
+    preview: 'e4 c6 d4 d5 Nd2 dxe4 Nxe4 Nf6 Ng5 h6 Nxf7',
+    moves: 100,
+    authors: [{ title: 'CM', name: 'Volen Dyulgerov' }],
+    description: 'Short & Sweet: Ng5 and Nxf7!? against the Caro-Kann’s …Nf6, plus 4…Bf5, 4…Nd7 and the Gurgenidze.',
+  },
+  {
+    id: 'london-hambleton-white',
+    name: "Hambleton's London System",
+    trainAs: 'white',
+    preview: 'd4 d5 Bf4 Nf6 e3',
+    moves: 195,
+    authors: [{ name: 'Aman Hambleton' }],
+    description: "Short & Sweet: Aman Hambleton's d4, Bf4 and e3 setup against almost anything.",
+  },
+  {
+    id: 'jobava-london-white',
+    name: 'Jobava London',
+    trainAs: 'white',
+    preview: 'd4 d5 Nc3 Nf6 Bf4',
+    moves: 227,
+    authors: [{ title: 'GM', name: 'Simon Williams' }],
+    description: 'Short & Sweet: the London with Nc3 instead of c3, aiming for Nb5.',
+  },
+  {
+    id: 'catalan-white',
+    name: 'The Catalan',
+    trainAs: 'white',
+    preview: 'd4 Nf6 c4 e6 g3 d5 Bg2',
+    moves: 299,
+    authors: [{ title: 'GM', name: 'Srinath Narayanan' }],
+    description: 'Short & Sweet: d4, c4 and g3, with the Bg2 bishop bearing down the long diagonal.',
+  },
+  {
+    id: 'reti-white',
+    name: 'Réti Opening',
+    trainAs: 'white',
+    preview: 'Nf3 d5 g3',
+    moves: 278,
+    authors: [{ title: 'GM', name: 'Ahmad Alkhatib' }],
+    description: '1.Nf3 and g3, with answers to 1…d5, 1…Nf6, 1…c5, 1…f5 and more.',
+  },
+  {
+    id: 'nf3-english-white',
+    name: '1.Nf3: English setups',
+    trainAs: 'white',
+    preview: 'Nf3 Nf6 c4 c5',
+    moves: 243,
+    description: '1.Nf3 and 2.c4: the Symmetrical English, …d5 lines (including …d4) and the Dutch.',
+  },
+  {
+    id: 'b3-adhiban-white',
+    name: "Adhiban's 1.b3",
+    trainAs: 'white',
+    preview: 'b3 e5 Bb2',
+    moves: 241,
+    authors: [{ title: 'GM', name: 'Adhiban Baskaran' }],
+    description: "Short & Sweet: the Nimzo-Larsen with Bb2 and c4, Adhiban's offbeat weapon.",
+  },
+  {
+    id: 'bird-white',
+    name: "Bird's Opening",
+    trainAs: 'white',
+    preview: 'f4 d5 Nf3',
+    moves: 134,
+    authors: [{ title: 'GM', name: 'Raven Sturt' }, { title: 'GM', name: 'Simon Williams' }],
+    description: 'Short & Sweet: 1.f4, a Dutch-style kingside grip with an extra tempo.',
+  },
+
+  // ---------- Black ----------
+  {
+    id: 'najdorf-black',
+    name: "Giri's Najdorf Sicilian",
+    trainAs: 'black',
+    preview: 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6',
+    moves: 292,
+    authors: [{ title: 'GM', name: 'Anish Giri' }],
+    description: '1.e4 c5 2.Nf3 d6 with …a6, plus the Grand Prix and other anti-Sicilians.',
+  },
+  {
+    id: 'classical-sicilian-black',
+    name: 'Classical Sicilian',
+    trainAs: 'black',
+    preview: 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 Nc6',
+    moves: 247,
+    authors: [{ title: 'GM', name: 'Sam Shankland' }],
+    description: 'Short & Sweet: …d6 and …Nc6 against the Open Sicilian, plus the Alapin, Moscow and Morra.',
   },
   {
     id: 'caro-kann-black',
-    name: 'Caro-Kann Defence',
+    name: 'Caro-Kann Defense',
     trainAs: 'black',
-    description: 'Solid answer to 1.e4 covering the Classical, Advance and Exchange.',
-    pgn: `1. e4 c6 2. d4
-(2. Nc3 d5 3. Nf3 Bg4 4. h3 Bxf3 5. Qxf3 e6)
-2... d5 3. Nc3
-(3. e5 Bf5 4. Nf3 e6 5. Be2 c5 6. Be3 Nd7)
-(3. exd5 cxd5 4. Bd3 Nc6 5. c3 Nf6 6. Bf4 Bg4)
-(3. Nd2 dxe4 4. Nxe4 Bf5)
-3... dxe4 4. Nxe4 Bf5 5. Ng3 Bg6 6. h4 h6 7. Nf3 Nd7 8. h5 Bh7 9. Bd3 Bxd3 10. Qxd3 e6 *`,
+    preview: 'e4 c6 d4 d5',
+    moves: 91,
+    authors: [{ title: 'IM', name: 'Christof Sielecki' }],
+    description: '1.e4 c6 against the Advance, the Exchange and Panov, and 2.Nc3.',
   },
   {
-    id: 'qgd-black',
-    name: "Queen's Gambit Declined",
+    id: 'french-black',
+    name: "Giri's French Defense",
     trainAs: 'black',
-    description: 'Classical …e6 and …Nf6 against 1.d4, including the London.',
-    pgn: `1. d4 d5 2. c4
-(2. Nf3 Nf6 3. Bf4 c5 4. e3 Nc6)
-(2. Bf4 Nf6 3. e3 c5 4. c3 Nc6)
-2... e6 3. Nc3
-(3. Nf3 Nf6 4. g3 Be7 5. Bg2 O-O 6. O-O dxc4)
-3... Nf6 4. Bg5
-(4. cxd5 exd5 5. Bg5 c6 6. e3 Be7 7. Bd3 Nbd7 8. Qc2)
-(4. Nf3 Be7 5. Bf4 O-O 6. e3 c5)
-4... Be7 5. e3 O-O 6. Nf3 h6 7. Bh4 b6 *`,
+    preview: 'e4 e6 d4 d5 Nc3 Bb4',
+    moves: 262,
+    authors: [{ title: 'GM', name: 'Anish Giri' }],
+    description: 'The Winawer against 3.Nc3, plus answers to White’s sidelines after 1…e6.',
+  },
+  {
+    id: 'e5-sidelines-black',
+    name: '1…e5: White’s sidelines',
+    trainAs: 'black',
+    preview: 'e4 e5',
+    moves: 143,
+    description: 'Meeting the Centre Game, the King’s Gambit and other early deviations.',
+  },
+  {
+    id: 'grunfeld-giri-black',
+    name: "Giri's Grünfeld",
+    trainAs: 'black',
+    preview: 'd4 Nf6 c4 g6 Nc3 d5',
+    moves: 294,
+    authors: [{ title: 'GM', name: 'Anish Giri' }],
+    description: 'Short & Sweet: Anish Giri’s …g6 and …d5 against 1.d4 and 2.c4.',
+  },
+  {
+    id: 'slav-black',
+    name: 'Slav Defense',
+    trainAs: 'black',
+    preview: 'd4 d5 c4 c6',
+    moves: 118,
+    authors: [{ title: 'GM', name: "Erwin L'Ami" }],
+    description: 'Short & Sweet: 1.d4 d5 2.c4 c6, a solid answer to the Queen’s Gambit.',
+  },
+  {
+    id: 'qga-gledura-black',
+    name: "Gledura's Queen's Gambit Accepted",
+    trainAs: 'black',
+    preview: 'd4 d5 c4 dxc4',
+    moves: 177,
+    authors: [{ title: 'GM', name: 'Benjamin Gledura' }],
+    description: "Short & Sweet: …dxc4 against 2.c4, plus 2.e4, 2.Bg5, the London and other d-pawn systems.",
   },
 ];

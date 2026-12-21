@@ -1,9 +1,10 @@
 //TODO repertoire and repertoire section in same file
 
-import { FaChessKing, FaRegChessKing } from 'react-icons/fa6';
+import { kingFor } from '../common/sideKing';
 import {
   ArrowLeftIcon,
   BookOpenIcon,
+  ChartColumn,
   BookPlus,
   DownloadIcon,
   FilePlus2Icon,
@@ -18,9 +19,11 @@ import {
   Settings,
 } from 'lucide-react';
 import { useStore } from 'zustand';
-import { useTrainerStore } from '../../store/state';
+import { isExampleChapterName, useTrainerStore } from '../../store/state';
 import DownloadModal from '../modals/DownloadModal';
+import ChapterDownloadModal from '../modals/ChapterDownloadModal';
 import EditChapterModal from '../modals/EditChapterModal';
+import ChapterStatsModal from './ChapterStatsModal';
 import ProgressBreakdown from '../common/ProgressBreakdown';
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -32,16 +35,16 @@ import { viewUserRepertoire } from '../../services/collaborators';
 import { useMediaQuery, PHONE_QUERY } from '../../hooks/useMediaQuery';
 import './Repertoire.css';
 
-// Which king glyph stands for a side, given the color the glyph is drawn in.
-//
-// The convention is about ink, not about the label: the *filled* king is
-// whichever side matches the ink, because a solid shape reads as that color
-// and a hollow one reads as the background showing through. On a light page
-// the ink is dark, so filled = black and outline = white. Invert the page and
-// the ink goes light, so the same two glyphs now say the opposite thing —
-// hence the swap rather than a second icon set.
-export const kingFor = (side: 'white' | 'black', isDark: boolean) =>
-  (side === 'black') !== isDark ? FaChessKing : FaRegChessKing;
+
+/**
+ * Once the example chapter has been studied dry, the next step is bringing in
+ * your own openings: Study's first-run pulse moves over to the add button.
+ */
+const usePromptAdd = () =>
+  useTrainerStore((s) => {
+    const chapter = s.repertoire.find((c) => c.uuid === s.selectedChapterId);
+    return s.trainingMethod === 'study' && s.userTip === 'empty' && isExampleChapterName(chapter?.name);
+  });
 
 const pct = (count: number, total: number) => (total ? Math.min(count / total, 1) * 100 : 0);
 
@@ -52,9 +55,9 @@ const MoveCount = ({ entry }: { entry: Chapter }) => (
 );
 
 /**
- * The chapter's progress as one blue bar: the
- * share of moves that aren't due (new moves count as due), so a full bar means
- * nothing to study.
+ * The chapter's progress as a small blue rectangular bar: the share of moves
+ * that aren't due (new moves count as due), so a full bar means nothing to
+ * study.
  */
 // Roughly the breakdown card's width, to decide whether it fits to the left.
 const BREAKDOWN_WIDTH = 240;
@@ -87,10 +90,8 @@ const ChapterProgress = ({ entry }: { entry: Chapter }) => {
         onMouseEnter={(e) => setAnchor(e.currentTarget.getBoundingClientRect())}
         onMouseLeave={() => setAnchor(null)}
       >
-        <span className="chapter-bars" style={{ '--share': share } as React.CSSProperties}>
-          <span className="chapter-bar">
-            <span className="chapter-bar-fill" style={{ width: `${share}%` }} />
-          </span>
+        <span className="chapter-bar" aria-hidden="true">
+          <span className="chapter-bar-fill" style={{ width: `${share}%` }} />
         </span>
       </span>
       {anchor &&
@@ -118,8 +119,11 @@ export const ChapterRow = ({ entry, index, onChosen }: { entry: Chapter; index: 
   const clearChapterContext = useTrainerStore((s) => s.clearChapterContext);
   const updateDueCounts = useTrainerStore().updateDueCounts;
   const selectedChapterId = useTrainerStore().selectedChapterId;
-  // Rename / delete live in a modal opened from the gear at the end of the row.
+  // Rename / delete live in a modal opened from the gear at the end of the
+  // row; the download button beside it opens this chapter's download modal.
   const [editing, setEditing] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [showingStats, setShowingStats] = useState(false);
   const isSelected = selectedChapterId === entry.uuid;
   const SideKing = kingFor(entry.trainAs, isDark);
 
@@ -148,23 +152,41 @@ export const ChapterRow = ({ entry, index, onChosen }: { entry: Chapter; index: 
         onClick={handleChangeChapter}
         className={`chapter-row ${isSelected ? 'is-selected' : ''}`}
       >
+        {/* Each piece is a cell of the list's grid (a subgrid per row), so
+            the name column is as wide as the longest name and every row's
+            progress bar lines up right after it. */}
         <div className="chapter">
           <span className="chapter-index">{index + 1}</span>
-
-          <h3 className="chapter-title">
-            <span className="chapter-label">
-              {/* The same way a chess diagram distinguishes the two sides — which
-                  glyph means which flips with the theme, see kingFor. */}
-              <span className="chapter-side" title={`Trained as ${entry.trainAs}`}>
-                <SideKing />
-              </span>
-              <span className={`chapter-name ${isSelected ? 'is-selected' : ''}`}>{entry.name}</span>
-              <MoveCount entry={entry} />
-            </span>
-            <ChapterProgress entry={entry} />
-          </h3>
+          {/* The same way a chess diagram distinguishes the two sides — which
+              glyph means which flips with the theme, see kingFor. */}
+          <span className="chapter-side" title={`Trained as ${entry.trainAs}`}>
+            <SideKing />
+          </span>
+          <h3 className={`chapter-name ${isSelected ? 'is-selected' : ''}`}>{entry.name}</h3>
+          <ChapterProgress entry={entry} />
+          <MoveCount entry={entry} />
 
           <div className="chapter-menu" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className="chapter-menu-btn"
+              aria-haspopup="dialog"
+              aria-label="Chapter stats"
+              title="Chapter stats"
+              onClick={() => setShowingStats(true)}
+            >
+              <ChartColumn width={16} height={16} />
+            </button>
+            <button
+              type="button"
+              className="chapter-menu-btn"
+              aria-haspopup="dialog"
+              aria-label="Download chapter"
+              title="Download chapter"
+              onClick={() => setDownloading(true)}
+            >
+              <DownloadIcon width={16} height={16} />
+            </button>
             <button
               type="button"
               className="chapter-menu-btn"
@@ -187,6 +209,19 @@ export const ChapterRow = ({ entry, index, onChosen }: { entry: Chapter; index: 
             <div className="modal-backdrop modal-backdrop-settings" onClick={() => setEditing(false)} />
             <EditChapterModal chapterId={entry.uuid} onClose={() => setEditing(false)} />
           </>,
+          document.body,
+        )}
+      {showingStats &&
+        createPortal(
+          <>
+            <div className="modal-backdrop modal-backdrop-settings" onClick={() => setShowingStats(false)} />
+            <ChapterStatsModal chapterId={entry.uuid} onClose={() => setShowingStats(false)} />
+          </>,
+          document.body,
+        )}
+      {downloading &&
+        createPortal(
+          <ChapterDownloadModal chapterId={entry.uuid} onClose={() => setDownloading(false)} />,
           document.body,
         )}
     </>
@@ -218,6 +253,7 @@ const RepertoirePanel: React.FC<PanelProps> = ({ onOpenCollaborators, onClose })
   const [isDownloadOpen, setIsDownloadOpen] = useState(false);
 
   const isEmpty = repertoire.length === 0;
+  const promptAdd = usePromptAdd();
 
   repertoire.forEach((entry) => {
     if (entry.trainAs == 'white') whiteEntries.push(entry);
@@ -265,7 +301,7 @@ const RepertoirePanel: React.FC<PanelProps> = ({ onOpenCollaborators, onClose })
           onClick={() => setShowingAddToRepertoireMenu(true)}
           aria-label="Add to repertoire"
           title="Add to repertoire"
-          className={`panel-action repertoire-add-btn ${isEmpty ? 'is-empty' : ''}`}
+          className={`panel-action repertoire-add-btn ${isEmpty ? 'is-empty' : ''} ${promptAdd ? 'is-prompted' : ''}`}
         >
           <LucideUpload size={18} />
           <span className="chapter-btn-label">add</span>
@@ -376,6 +412,7 @@ const CurrentChapterBar = ({ onOpen }: { onOpen: () => void }) => {
   const chapter = repertoire.find((c) => c.uuid === selectedChapterId);
   const SideKing = chapter ? kingFor(chapter.trainAs, isDark) : null;
   const isEmpty = repertoire.length === 0;
+  const promptAdd = usePromptAdd();
 
   return (
     <div className="repertoire-current">
@@ -405,7 +442,7 @@ const CurrentChapterBar = ({ onOpen }: { onOpen: () => void }) => {
       </span>
       <button
         type="button"
-        className={`panel-action repertoire-add-btn ${isEmpty ? 'is-empty' : ''}`}
+        className={`panel-action repertoire-add-btn ${isEmpty ? 'is-empty' : ''} ${promptAdd ? 'is-prompted' : ''}`}
         onClick={() => setShowingAddToRepertoireMenu(true)}
         aria-label="Add to repertoire"
         title="Add to repertoire"
