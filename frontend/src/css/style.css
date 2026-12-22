@@ -289,36 +289,6 @@ cg-board piece.fading {
   border-inline-start: none;
 }
 
-/* ---------- info glyph ----------
-   The "learn more" marker next to a panel or dialog title: a typed 'i' in a
-   circle, drawn rather than pulled from an icon set. Border and letter both
-   take currentColor, so each place it's used sets one color on the link and
-   the whole mark follows; sized in `em` for the same reason — it scales with
-   whatever type it sits beside. */
-.info-glyph {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  /* roomier than the letter needs: the circle has to clear both the border and
-     the 'i' at this size */
-  width: 1.6em;
-  height: 1.6em;
-  /* same weight as every other frame in the app (--border-w), in px so it
-     doesn't thin out at this small a font-size */
-  border: 2px solid currentColor;
-  border-radius: 50%;
-  font-family: var(--font-sans);
-  font-size: 0.5625rem;
-  font-weight: 700;
-  /* the box does the vertical centering; a line box of its own would fight it */
-  line-height: 1;
-  /* 'i' has no descender, so its ink sits high in a line box that reserves
-     room for one. With border-box sizing this padding shifts the letter down
-     by half its value — just enough to drop the ink onto the circle's center. */
-  padding-top: 0.05em;
-  user-select: none;
-}
-
 /* ---------- scrollbars ----------
    A grey rectangle with a slight rounding, floating in a bare gutter, and no
    stepper arrows. Applied to everything rather than a list of named scroll

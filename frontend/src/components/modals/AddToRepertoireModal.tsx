@@ -1,19 +1,21 @@
 import React, { useState } from 'react';
-import { ArrowLeftIcon, CheckIcon, CloudAlertIcon, SearchIcon } from 'lucide-react';
+import { ArrowLeftIcon, CloudAlertIcon, SearchIcon } from 'lucide-react';
 import { useTrainerStore } from '../../store/state';
 import { chapterFromImport, chapterFromPgn } from '../../util/io';
 import { pgnFromChapter } from '../../util/training';
 import { useAuthStore } from '../../store/auth';
+import { useThemeStore } from '../../store/theme';
 import { Chapter } from '../../types/training';
 import ToggleGroup from '../common/ToggleGroup';
 import SegmentedControl from '../common/SegmentedControl';
+import { kingFor } from '../common/sideKing';
 import LibraryCard from './LibraryCard';
 import { loadPremadePgn, PREMADE_REPERTOIRES } from '../../data/premadeRepertoires';
 import './modals.css';
 import './AddToRepertoireModal.css';
 
 type Side = 'white' | 'black';
-
+type SideFilter = 'both' | Side;
 
 // Where the new chapter comes from: the user's own PGN / backup, or one of
 // the starter chapters bundled with the app (data/premadeRepertoires.ts).
@@ -28,7 +30,6 @@ type LoadedBackup = { chapters: any[]; pgn: string };
 const AddToRepertoireModal: React.FC = () => {
   const setShowModal = useTrainerStore((s) => s.setShowingAddToRepertoireMenu);
   const addNewChapter = useTrainerStore((s) => s.addNewChapter);
-  const repertoire = useTrainerStore((s) => s.repertoire);
 
   const [source, setSource] = useState<Source>('From Library');
   // ids of the prepackaged chapters ticked; several can go in at once
@@ -96,11 +97,14 @@ const AddToRepertoireModal: React.FC = () => {
 
   // the library search: chapter name, author name and title, any order
   const [query, setQuery] = useState('');
-  // which sides' openings to list; both to start with
-  const [showSides, setShowSides] = useState<Record<Side, boolean>>({ white: true, black: true });
+  const isDark = useThemeStore((s) => s.theme === 'dark');
+  const WhiteKing = kingFor('white', isDark);
+  const BlackKing = kingFor('black', isDark);
+  // which sides' openings to list
+  const [sideFilter, setSideFilter] = useState<SideFilter>('both');
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
   const libraryMatches = PREMADE_REPERTOIRES.filter((r) => {
-    if (!showSides[r.trainAs]) return false;
+    if (sideFilter !== 'both' && r.trainAs !== sideFilter) return false;
     const haystack = [r.name, ...(r.authors ?? []).flatMap((a) => [a.title, a.name])]
       .filter(Boolean)
       .join(' ')
@@ -110,9 +114,6 @@ const AddToRepertoireModal: React.FC = () => {
 
   const togglePicked = (id: string) =>
     setPicked((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
-
-  // a prepackaged chapter counts as added once a chapter of its name exists
-  const haveNames = new Set(repertoire.map((c) => c.name));
 
   const addPrepackaged = async () => {
     setIsSubmitting(true);
@@ -218,7 +219,7 @@ const AddToRepertoireModal: React.FC = () => {
                   <SearchIcon aria-hidden="true" />
                   <input
                     type="search"
-                    placeholder="Search openings or authors"
+                    placeholder="Search by opening or author"
                     aria-label="Search the library"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
@@ -226,29 +227,41 @@ const AddToRepertoireModal: React.FC = () => {
                     spellCheck={false}
                   />
                 </label>
-                <div className="add-rep-side-filter" role="group" aria-label="Show openings for">
-                  {(['white', 'black'] as const).map((side) => (
-                    <label key={side} className="add-rep-side-option">
-                      <input
-                        type="checkbox"
-                        checked={showSides[side]}
-                        onChange={(e) => setShowSides((s) => ({ ...s, [side]: e.target.checked }))}
-                      />
-                      <span className="add-rep-side-dot" aria-hidden="true">
-                        <CheckIcon />
-                      </span>
-                      {side === 'white' ? 'White' : 'Black'}
-                    </label>
-                  ))}
-                </div>
+                <SegmentedControl<SideFilter>
+                  className="add-rep-side-filter"
+                  ariaLabel="Show openings for"
+                  value={sideFilter}
+                  onChange={setSideFilter}
+                  options={[
+                    {
+                      value: 'both',
+                      label: 'White and Black',
+                      iconOnly: true,
+                      icon: (
+                        <>
+                          <WhiteKing aria-hidden="true" />
+                          <BlackKing aria-hidden="true" />
+                        </>
+                      ),
+                    },
+                    {
+                      value: 'white',
+                      label: 'White',
+                      iconOnly: true,
+                      icon: <WhiteKing aria-hidden="true" />,
+                    },
+                    {
+                      value: 'black',
+                      label: 'Black',
+                      iconOnly: true,
+                      icon: <BlackKing aria-hidden="true" />,
+                    },
+                  ]}
+                />
               </div>
               {libraryMatches.length === 0 ? (
                 <p className="add-rep-library-empty">
-                  {!showSides.white && !showSides.black
-                    ? 'Tick White or Black to see openings.'
-                    : query.trim()
-                      ? `No openings match “${query.trim()}”.`
-                      : 'No openings here yet.'}
+                  {query.trim() ? `No openings match “${query.trim()}”.` : 'No openings here yet.'}
                 </p>
               ) : (
                 <ul className="add-rep-premade-grid">
@@ -257,7 +270,6 @@ const AddToRepertoireModal: React.FC = () => {
                       <LibraryCard
                         opening={r}
                         isPicked={picked.includes(r.id)}
-                        have={haveNames.has(r.name)}
                         onToggle={() => togglePicked(r.id)}
                       />
                     </li>
@@ -287,7 +299,8 @@ const AddToRepertoireModal: React.FC = () => {
 
               <section className="add-rep-section">
                 <h3 className="add-rep-group-title">
-                  <label htmlFor="add-rep-pgn">PGN</label>
+                  <label htmlFor="add-rep-pgn">File</label>
+                  <span className="add-rep-group-note">.pgn or .json</span>
                 </h3>
                 <div className="add-rep-group">
                   <textarea
@@ -305,7 +318,6 @@ const AddToRepertoireModal: React.FC = () => {
                     className="add-rep-file-input"
                     aria-label="Upload a PGN file or JSON backup"
                   />
-                  <p className="add-rep-hint">A .pgn file fills in the PGN; a .json backup fills in everything.</p>
                   {fileError && <p className="add-rep-file-error">{fileError}</p>}
                   {extraChapters > 0 && (
                     <p className="add-rep-hint">
@@ -326,7 +338,9 @@ const AddToRepertoireModal: React.FC = () => {
                     <ToggleGroup
                       className="add-rep-row-toggle"
                       labels={['White', 'Black']}
-                      selected={selectedColor === 'white' ? 'White' : selectedColor === 'black' ? 'Black' : ''}
+                      selected={
+                        selectedColor === 'white' ? 'White' : selectedColor === 'black' ? 'Black' : ''
+                      }
                       onChange={(val) => setSelectedColor(val === 'White' ? 'white' : 'black')}
                     />
                   </div>
@@ -346,9 +360,11 @@ const AddToRepertoireModal: React.FC = () => {
           >
             {isSubmitting
               ? 'Adding…'
-              : source === 'From Library' && picked.length > 1
-                ? `Add ${picked.length} chapters`
-                : 'Add to repertoire'}
+              : source === 'Custom'
+                ? 'Add to repertoire'
+                : picked.length === 0
+                  ? 'None selected'
+                  : `Add ${picked.length} chapter${picked.length === 1 ? '' : 's'}`}
           </button>
         </div>
       </form>

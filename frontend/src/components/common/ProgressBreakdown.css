@@ -1,8 +1,5 @@
-/* The progress breakdown shown on hover over the board's progress bar.
-   Only the contents live here; the caller positions the .progress-card
-   around them. */
-
-/* The floating card the breakdown sits in. */
+/* The one-line card shown on hover over a progress bar. The caller
+   positions it. */
 .progress-card {
   pointer-events: none;
   z-index: 20;
@@ -10,73 +7,8 @@
   border: 1px solid var(--c-gray-200);
   border-radius: 0.375rem;
   background: var(--c-surface);
-  padding: 0.5rem 0.75rem;
+  padding: 0.25rem 0.5rem;
   font-size: 0.75rem;
   color: var(--c-gray-700);
   box-shadow: var(--shadow-lg);
-}
-
-.progress-breakdown {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-/* The same progress the bar shows, as a pie over the chapter's total. The
-   slice angle comes in as a custom property; the remainder (what's due) keeps
-   the bar's track color, so pie and bar read as one picture. */
-.progress-breakdown-pie {
-  flex-shrink: 0;
-  width: 3.25rem;
-  height: 3.25rem;
-  border-radius: 50%;
-  background: conic-gradient(
-    var(--c-brand-blue) 0 var(--done-end, 0deg),
-    var(--c-gray-200) 0
-  );
-}
-
-.progress-breakdown table {
-  border-collapse: separate;
-  border-spacing: 0.5rem 0.125rem;
-}
-
-.progress-breakdown .cell-icon {
-  vertical-align: middle;
-}
-
-.progress-breakdown .cell-icon svg {
-  width: 14px;
-  height: 14px;
-}
-
-.progress-breakdown .cell-icon-done svg {
-  color: var(--c-brand-blue);
-}
-
-.progress-breakdown .cell-icon-due svg {
-  color: var(--c-accent-strong);
-}
-
-.progress-breakdown .cell-label {
-  text-align: left;
-}
-
-.progress-breakdown .cell-count {
-  text-align: right;
-  font-family: var(--font-mono);
-  font-weight: 600;
-}
-
-.progress-breakdown .cell-percent {
-  text-align: right;
-  font-family: var(--font-mono);
-  color: var(--c-gray-400);
-}
-
-/* The total is the denominator of the rows above, not a third share, so
-   it's set apart and quieter. */
-.progress-breakdown tfoot .cell-label,
-.progress-breakdown tfoot .cell-count {
-  color: var(--c-gray-500);
 }

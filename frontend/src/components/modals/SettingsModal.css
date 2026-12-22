@@ -8,14 +8,14 @@
      and a centered dialog would jump up and down when switching between
      them. Pinned at the top, the tabs stay put. */
   position: fixed;
-  top: 3rem;
+  top: 2rem;
   left: 50%;
   transform: translateX(-50%);
   z-index: 50;
   /* leave a margin on each side on narrow viewports */
   width: calc(100% - 2rem);
-  max-width: 28rem;
-  max-height: calc(100dvh - 4rem);
+  max-width: 30rem;
+  max-height: calc(100dvh - 3rem);
   overflow: hidden auto;
   border: var(--border-w) solid var(--c-line);
   background: var(--settings-bg);
@@ -89,25 +89,25 @@
 
 /* body */
 .settings-body {
-  padding: 1rem 1.5rem 1.5rem;
+  padding: 0.75rem 1.5rem 1rem;
 }
 
 /* A category of settings: its title above, then its rows on a lighter
    panel. */
 .settings-section {
-  margin-bottom: 1.25rem;
+  margin-bottom: 0.75rem;
 }
 
 .settings-group {
-  padding: 0.75rem 1rem;
+  padding: 0.625rem 1rem;
   border-radius: 0.5rem;
   border: 1px solid var(--c-gray-200);
   background: var(--settings-group-bg);
 }
 
 .settings-group-title {
-  margin: 0 0 0.5rem;
-  font-size: 1rem;
+  margin: 0 0 0.375rem;
+  font-size: 0.9375rem;
   font-weight: 500;
   color: var(--c-gray-800);
 }
@@ -129,7 +129,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  margin-bottom: 1rem;
+  margin-bottom: 0.625rem;
   font-size: 0.875rem;
   color: var(--c-gray-700);
 }
@@ -205,21 +205,11 @@
   box-shadow: 0 0 0 2px rgb(59 130 246 / 0.3);
 }
 
-/* input field */
-.settings-field {
-  margin-bottom: 1rem;
-}
-
-.settings-field label {
-  display: block;
-  font-size: 0.875rem;
-  color: var(--c-gray-700);
-  margin-bottom: 0.5rem;
-}
-
+/* A row whose control is a plain input: the recall slider, the interval. */
 .settings-field input {
-  width: 100%;
-  padding: 0.5rem 0.75rem;
+  flex-shrink: 0;
+  width: 11rem;
+  padding: 0.25rem 0.625rem;
   border: 1px solid var(--c-gray-300);
   border-radius: 0.375rem;
   font-size: 0.875rem;
@@ -236,10 +226,16 @@
   box-shadow: 0 0 0 2px rgb(59 130 246 / 0.2);
 }
 
-/* Fixed-height slot so the body doesn't reflow when the notice appears. */
+/* The slider has no box to pad. */
+.settings-field input[type='range'] {
+  padding: 0;
+}
+
+/* Fixed-height slot, doubling as the gap above the footer, so the body doesn't reflow when the notice appears. */
 .settings-dirty-slot {
   position: relative;
-  height: 1.5rem;
+  height: 1.25rem;
+  margin-bottom: 0.375rem;
 }
 
 .settings-dirty-notice {
@@ -264,13 +260,12 @@
 .settings-footer {
   display: flex;
   gap: 0.5rem;
-  margin-top: 1.5rem;
 }
 
 .settings-reset-btn,
 .settings-done-btn {
-  padding: 0.625rem 1rem;
-  font-size: 1rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.9375rem;
   font-family: inherit;
   border: none;
   border-radius: 0.5rem;
@@ -334,10 +329,6 @@
     padding: 0.75rem 1rem 1rem;
   }
 
-  .settings-section {
-    margin-bottom: 0.75rem;
-  }
-
   .settings-group {
     padding: 0.5rem 0.75rem;
   }
@@ -348,12 +339,6 @@
   }
 
   .settings-row,
-  .settings-field {
-    margin-bottom: 0.625rem;
-  }
-
-  .settings-row,
-  .settings-field label,
   .settings-field input,
   .settings-stepper-value,
   .settings-dialog .control-tab-btn,
@@ -361,29 +346,27 @@
     font-size: 0.8125rem;
   }
 
-  .settings-field label {
-    margin-bottom: 0.25rem;
-  }
-
+  .settings-row-toggle,
   .settings-field input {
-    padding: 0.375rem 0.625rem;
-  }
-
-  .settings-row-toggle {
     width: 9.5rem;
-  }
-
-  .settings-dirty-slot {
-    height: 1.25rem;
-  }
-
-  .settings-footer {
-    margin-top: 0.75rem;
   }
 
   .settings-reset-btn,
   .settings-done-btn {
     padding: 0.5rem 0.875rem;
     font-size: 0.875rem;
+  }
+}
+
+/* Short windows: give up most of the clearance above and below before
+   resorting to a scrollbar. */
+@media (max-height: 640px) {
+  .settings-dialog {
+    top: 0.5rem;
+    max-height: calc(100dvh - 1rem);
+  }
+
+  .settings-body {
+    padding-bottom: 0.75rem;
   }
 }

@@ -6,9 +6,11 @@
    while the login prompt is already up.
 
    Top bar / scrolling body / pinned footer, capped at the viewport height: the
-   form is tall enough to overflow a short window, and the dialog is
-   centered with a transform, so without this the submit button falls off the
-   bottom of the screen with no way to scroll to it. */
+   form is tall enough to overflow a short window, so without this the submit
+   button falls off the bottom of the screen with no way to scroll to it.
+
+   Hung from a fixed top rather than centered: searching the library changes
+   the height, and only the bottom edge should move. */
 .modal-dialog.add-rep-dialog {
   /* Settings' palette: an off-white dialog with white groups on it */
   --add-rep-bg: #fbfbfb;
@@ -18,8 +20,9 @@
   flex-direction: column;
   /* wide enough for three library cards a row */
   max-width: 50rem;
-  /* the same clearance every other dialog leaves top and bottom */
-  max-height: calc(100dvh - 6rem);
+  top: 2rem;
+  transform: translateX(-50%);
+  max-height: calc(100dvh - 4rem);
   overflow: hidden;
   background: var(--add-rep-bg);
 }
@@ -31,6 +34,7 @@
 }
 
 .add-rep-form {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -90,7 +94,16 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 1rem 1.5rem 0.5rem;
+  /* so the cards don't resize when a search leaves too few to scroll */
+  scrollbar-gutter: stable both-edges;
+  padding: 1rem 0 0.5rem;
+}
+
+/* The scrollbar's width varies by browser and is taken from the side margin,
+   not the content: each child spans the dialog less its 1.5rem margins. */
+.add-rep-body > * {
+  width: calc(100cqi - 3rem);
+  margin-inline: auto;
 }
 
 /* A section: its title above, then its contents on a white group. */
@@ -107,6 +120,14 @@
 
 .add-rep-group-title label {
   cursor: pointer;
+}
+
+/* what the field takes, quieter beside its title */
+.add-rep-group-note {
+  margin-left: 0.375rem;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--c-gray-500);
 }
 
 .add-rep-group {
@@ -195,72 +216,31 @@
   margin-bottom: 0.875rem;
 }
 
-/* White / Black: a round checkbox each, both ticked to start with */
-.add-rep-side-filter {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.875rem;
+/* both / White / Black slider, as kings only */
+.add-rep-dialog .add-rep-side-filter {
+  margin-top: 0;
 }
 
-.add-rep-side-option {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  font-size: 0.875rem;
-  color: var(--c-gray-700);
-  cursor: pointer;
-  user-select: none;
+.add-rep-side-filter .control-tab-btn {
+  gap: 0.25rem;
 }
 
-/* the real input stays focusable and clickable, just not drawn */
-.add-rep-side-option input {
-  position: absolute;
-  opacity: 0;
-  width: 1px;
-  height: 1px;
+.add-rep-side-filter svg {
+  width: 1rem;
+  height: 1rem;
 }
 
-.add-rep-side-dot {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.125rem;
-  height: 1.125rem;
-  border: 1.5px solid var(--c-gray-400);
-  border-radius: 50%;
-  color: transparent;
-  transition:
-    background-color 150ms,
-    border-color 150ms,
-    color 150ms;
-}
+/* on phones the slider takes its own row, so the search box keeps its width */
+@media (max-width: 30rem) {
+  .add-rep-library-tools {
+    flex-direction: column;
+    align-items: stretch;
+  }
 
-.add-rep-side-dot svg {
-  width: 0.75rem;
-  height: 0.75rem;
-  stroke-width: 3.5;
-}
-
-.add-rep-side-option input:checked + .add-rep-side-dot {
-  border-color: var(--c-brand-blue);
-  background: var(--c-brand-blue);
-  color: var(--c-on-accent);
-}
-
-.add-rep-side-option input:focus-visible + .add-rep-side-dot {
-  outline: 2px solid var(--c-brand-blue);
-  outline-offset: 2px;
-}
-
-.add-rep-side-option:hover .add-rep-side-dot {
-  border-color: var(--c-gray-600);
-}
-
-.add-rep-side-option:hover input:checked + .add-rep-side-dot {
-  border-color: var(--c-accent-strong);
-  background: var(--c-accent-strong);
+  .add-rep-side-filter .control-tab-btn {
+    flex: 1;
+    justify-content: center;
+  }
 }
 
 .add-rep-search {
@@ -310,14 +290,21 @@
   color: var(--c-gray-500);
 }
 
-/* two cards a row; one on a phone */
+/* three cards a row; two, then one, as the dialog narrows */
 .add-rep-premade-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.625rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* room for the plus hanging off each card's corner */
+  gap: 1.125rem 1rem;
   margin: 0;
-  padding: 0;
+  padding: 0.75rem 0 0;
   list-style: none;
+}
+
+@media (max-width: 52rem) {
+  .add-rep-premade-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 30rem) {
@@ -330,22 +317,22 @@
   display: flex;
 }
 
-/* One opening: side chip and tick box on top, then name, author and what
-   it covers. The whole card toggles it; picked cards take a blue outline. */
+/* One opening: king, name and count, then board, then author, with a plus
+   hung on the corner. The whole card toggles it; picked cards take a blue outline. */
 .add-rep-premade {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
   width: 100%;
   padding: 0.75rem;
-  border: 1px solid var(--c-gray-200);
+  border: var(--border-w) solid var(--c-gray-300);
   border-radius: 0.5rem;
   background: var(--add-rep-group-bg);
   text-align: left;
   cursor: pointer;
   transition:
     border-color 150ms,
-    box-shadow 150ms,
     background-color 150ms;
 }
 
@@ -355,40 +342,51 @@
 
 .add-rep-premade.is-picked {
   border-color: var(--c-brand-blue);
-  box-shadow: 0 0 0 1px var(--c-brand-blue);
 }
 
-/* top: the small board in the corner, name / side / authors beside it */
-.add-rep-premade-top {
+/* first line: king, name, move count */
+.add-rep-premade-head {
   display: flex;
-  align-items: flex-start;
-  gap: 0.625rem;
+  align-items: baseline;
+  gap: 0.375rem;
 }
 
+/* the king stands on the name's baseline; the glyph has a sliver of blank
+   either side, pulled back so its ink starts at the board's left edge */
+.add-rep-premade-head .chapter-side {
+  position: relative;
+  top: 0.0625rem;
+  padding-right: 0;
+  margin-left: -0.0625rem;
+}
+
+.add-rep-premade-head .add-rep-premade-name {
+  min-width: 0;
+}
+
+/* The start position, full width under the name. Pushed down the
+   card, so the boards line up across a row however long the names run; its preview eye sits centred on the board's top-right corner. */
 .add-rep-premade-board {
   position: relative;
-  flex-shrink: 0;
   display: block;
-  width: 9rem;
+  margin-top: auto;
   cursor: zoom-in;
 }
 
-/* The eye in the board's top-right corner: hover the board to preview.
-   It goes solid blue while the board is shuffling. */
 .add-rep-premade-peek {
   position: absolute;
-  top: 0.25rem;
-  right: 0.25rem;
+  top: 0;
+  right: 0;
   z-index: 3;
   display: flex;
-  padding: 0.1875rem;
-  border-radius: 0.25rem;
-  background: rgb(255 255 255 / 0.85);
-  color: var(--c-gray-700);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
-  transition:
-    background-color 150ms,
-    color 150ms;
+  padding: 0.25rem;
+  border-radius: 50%;
+  background: var(--c-brand-blue);
+  color: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
+  transform: translate(50%, -50%);
+  opacity: 0;
+  transition: opacity 150ms;
   pointer-events: none;
 }
 
@@ -397,64 +395,51 @@
   height: 0.875rem;
 }
 
+/* only there while the pointer is on the board and it's shuffling */
 .add-rep-premade-board.is-previewing .add-rep-premade-peek {
-  background: var(--c-brand-blue);
-  color: #fff;
+  opacity: 1;
 }
 
-.add-rep-premade-info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.3125rem;
-}
-
-.add-rep-premade-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.375rem;
-}
-
-.add-rep-premade-meta {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-}
-
-/* the repertoire row's king, leading the name on its first line */
-.add-rep-premade-head .chapter-side {
-  flex-shrink: 0;
-  padding-right: 0;
-  height: 1.1375rem;
-}
-
-/* square tick box, blue when picked, in the card's top-right corner */
-.add-rep-premade-check {
-  flex-shrink: 0;
+/* Round plus centred on the card's top-left corner; a solid blue tick when
+   picked. */
+.add-rep-premade-add {
+  position: absolute;
+  /* the middle of the border, not its inner edge */
+  top: calc(var(--border-w) / -2);
+  left: calc(var(--border-w) / -2);
+  z-index: 3;
+  transform: translate(-50%, -50%);
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 1.125rem;
-  height: 1.125rem;
-  margin-left: auto;
-  border: 1.5px solid var(--c-gray-400);
-  border-radius: 0.25rem;
-  color: var(--c-on-accent);
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid var(--c-gray-300);
+  border-radius: 50%;
+  background: var(--add-rep-group-bg);
+  color: var(--c-gray-700);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
   transition:
     background-color 150ms,
-    border-color 150ms;
+    border-color 150ms,
+    color 150ms;
 }
 
-.add-rep-premade.is-picked .add-rep-premade-check {
+.add-rep-premade:hover .add-rep-premade-add {
+  border-color: var(--c-gray-400);
+  color: var(--c-gray-900);
+}
+
+.add-rep-premade.is-picked .add-rep-premade-add {
   border-color: var(--c-brand-blue);
   background: var(--c-brand-blue);
+  color: var(--c-on-accent);
 }
 
-.add-rep-premade-check svg {
-  width: 0.875rem;
-  height: 0.875rem;
-  stroke-width: 3;
+.add-rep-premade-add svg {
+  width: 1rem;
+  height: 1rem;
+  stroke-width: 2.5;
 }
 
 .add-rep-premade-name {
@@ -464,13 +449,15 @@
   color: var(--c-gray-900);
 }
 
-/* The author, in red with the title as a solid red badge — the way titled
-   players are marked on the chess sites. */
+/* The author, along the card's foot in blue, the title as a solid badge.
+   Always one line; a name that still doesn't fit is cut with an ellipsis. */
 .add-rep-premade-authors {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem 0.375rem;
+  gap: 0.3125rem;
+  min-width: 0;
+  height: 1.125rem;
+  white-space: nowrap;
 }
 
 .add-rep-premade-amp {
@@ -481,28 +468,29 @@
 .add-rep-premade-author {
   display: flex;
   align-items: center;
-  gap: 0.3125rem;
+  gap: 0.25rem;
+  min-width: 0;
   font-size: 0.8125rem;
   font-weight: 500;
-  color: var(--c-red-600);
+  color: var(--c-brand-blue);
+}
+
+.add-rep-premade-author-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .add-rep-premade-title {
+  flex-shrink: 0;
   padding: 0.0625rem 0.3125rem;
   border-radius: 0.1875rem;
-  background: var(--c-red-600);
+  background: var(--c-brand-blue);
   font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0.03em;
   line-height: 1.3;
-  color: #fff;
+  color: var(--c-on-accent);
 }
-
-.add-rep-premade-have {
-  font-size: 0.6875rem;
-  color: var(--c-gray-500);
-}
-
 
 /* ---------- signed-out notice ---------- */
 /* first thing in the body, above the tabs */

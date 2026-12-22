@@ -1,6 +1,12 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 
-type Option<T extends string> = { value: T; label: string; icon?: React.ReactNode };
+type Option<T extends string> = {
+  value: T;
+  label: string;
+  icon?: React.ReactNode;
+  /** show just the icon, with the label as its tooltip and accessible name */
+  iconOnly?: boolean;
+};
 
 /**
  * A row of mutually exclusive segments drawn like the Study / Edit
@@ -53,11 +59,13 @@ export default function SegmentedControl<T extends string>({
             role="tab"
             aria-selected={isActive}
             ref={isActive ? activeRef : undefined}
+            aria-label={opt.iconOnly ? opt.label : undefined}
+            title={opt.iconOnly ? opt.label : undefined}
             onClick={() => onChange(opt.value)}
             className={`control-tab-btn segmented-btn ${isActive ? 'is-active' : ''}`}
           >
             {opt.icon}
-            {opt.label}
+            {!opt.iconOnly && opt.label}
           </button>
         );
       })}

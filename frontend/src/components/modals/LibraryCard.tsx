@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckIcon, EyeIcon } from 'lucide-react';
+import { CheckIcon, EyeIcon, PlusIcon } from 'lucide-react';
 import type { PremadeRepertoire } from '../../data/premadeRepertoires';
 import { chapterPositions, positionAfter, type PreviewPosition } from '../../util/libraryPreview';
 import { useThemeStore } from '../../store/theme';
@@ -10,19 +10,19 @@ import MiniBoard from '../common/MiniBoard';
 const SHUFFLE_MS = 1400;
 
 /**
- * One library opening: a board in the top-left corner showing where it
- * starts, beside its side (the repertoire's king glyph), name and move
- * count, with who wrote it underneath. While the pointer is over the board
- * — the eye in its corner says so — it shuffles through random positions
+ * One library opening, top to bottom: its side (the repertoire's king
+ * glyph), name and move count; a board showing where it starts; then who
+ * wrote it. While the pointer is over the board
+ * — an eye appears on its corner — it shuffles through random positions
  * from the opening's whole tree (loaded on first hover, then cached), and
  * settles back on the start when the pointer leaves.
  */
 const LibraryCard: React.FC<{
   opening: PremadeRepertoire;
   isPicked: boolean;
-  have: boolean;
   onToggle: () => void;
-}> = ({ opening: r, isPicked, have, onToggle }) => {
+}> = ({ opening: r, isPicked, onToggle }) => {
+  const authors = r.authors ?? [];
   const isDark = useThemeStore((s) => s.theme === 'dark');
   const SideKing = kingFor(r.trainAs, isDark);
   const start = useMemo(() => positionAfter(r.preview), [r.preview]);
@@ -65,52 +65,52 @@ const LibraryCard: React.FC<{
       className={`add-rep-premade ${isPicked ? 'is-picked' : ''}`}
       onClick={onToggle}
     >
-      <span className="add-rep-premade-top">
-        <span
-          className={`add-rep-premade-board ${hovering ? 'is-previewing' : ''}`}
-          onMouseEnter={() => setHovering(true)}
-          onMouseLeave={() => setHovering(false)}
-        >
-          <MiniBoard fen={shown.fen} lastMove={shown.lastMove} orientation={r.trainAs} />
-          <span className="add-rep-premade-peek" title="Hover to preview positions" aria-hidden="true">
-            <EyeIcon />
-          </span>
+      {/* hung on the corner: a plus to add it, a tick once it's picked */}
+      <span className="add-rep-premade-add" aria-hidden="true">
+        {isPicked ? <CheckIcon /> : <PlusIcon />}
+      </span>
+
+      {/* side, name and size, as the repertoire's chapter rows show them */}
+      <span className="add-rep-premade-head">
+        <span className="chapter-side" title={`Trained as ${r.trainAs}`}>
+          <SideKing aria-label={r.trainAs === 'white' ? 'White' : 'Black'} />
         </span>
-
-        <span className="add-rep-premade-info">
-          <span className="add-rep-premade-head">
-            <span className="chapter-side" title={`Trained as ${r.trainAs}`}>
-              <SideKing aria-label={r.trainAs === 'white' ? 'White' : 'Black'} />
-            </span>
-            <span className="add-rep-premade-name">{r.name}</span>
-            <span className="add-rep-premade-check" aria-hidden="true">
-              {isPicked && <CheckIcon />}
-            </span>
-          </span>
-
-          {/* size, as the repertoire's chapter rows show it */}
-          <span className="add-rep-premade-meta">
-            <span className="chapter-move-count">
-              {r.moves} move{r.moves === 1 ? '' : 's'}
-            </span>
-            {have && <span className="add-rep-premade-have">Added</span>}
-          </span>
-          {r.authors && (
-            <span className="add-rep-premade-authors">
-              {r.authors.map((a, i) => (
-                <React.Fragment key={a.name}>
-                  {i > 0 && <span className="add-rep-premade-amp">&amp;</span>}
-                  <span className="add-rep-premade-author">
-                    {a.title && <span className="add-rep-premade-title">{a.title}</span>}
-                    {a.name}
-                  </span>
-                </React.Fragment>
-              ))}
-            </span>
-          )}
+        <span className="add-rep-premade-name">{r.name}</span>
+        <span className="chapter-move-count">
+          {r.moves} move{r.moves === 1 ? '' : 's'}
         </span>
       </span>
 
+      {/* the opening's start; hovering the board shuffles through its tree */}
+      <span
+        className={`add-rep-premade-board ${hovering ? 'is-previewing' : ''}`}
+        onMouseEnter={() => setHovering(true)}
+        onMouseLeave={() => setHovering(false)}
+      >
+        <MiniBoard fen={shown.fen} lastMove={shown.lastMove} orientation={r.trainAs} />
+        <span className="add-rep-premade-peek" aria-hidden="true">
+          <EyeIcon />
+        </span>
+      </span>
+
+      {/* One line, kept even when empty so the boards align across a row.
+          Co-authors go by surname to fit; the tooltip has the full names. */}
+      <span
+        className="add-rep-premade-authors"
+        title={authors.map((a) => [a.title, a.name].filter(Boolean).join(' ')).join(' & ') || undefined}
+      >
+        {authors.map((a, i) => (
+          <React.Fragment key={a.name}>
+            {i > 0 && <span className="add-rep-premade-amp">&amp;</span>}
+            <span className="add-rep-premade-author">
+              {a.title && <span className="add-rep-premade-title">{a.title}</span>}
+              <span className="add-rep-premade-author-name">
+                {authors.length > 1 ? a.name.split(' ').pop() : a.name}
+              </span>
+            </span>
+          </React.Fragment>
+        ))}
+      </span>
     </button>
   );
 };

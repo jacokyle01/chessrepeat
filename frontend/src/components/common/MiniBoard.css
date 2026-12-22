@@ -19,3 +19,12 @@
   cursor: inherit;
   pointer-events: none;
 }
+
+/* chessground floors its board to a multiple of 8px and centres it, which
+   leaves a preview a pixel or two short of its box; fill it instead. */
+.mini-board cg-container {
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  transform: none;
+}

@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import SettingsModal, { SettingsSection } from './components/modals/SettingsModal';
 import { Header } from './components/Header';
+import { Footer } from './components/Footer';
 import { CollaboratorsPanel } from './components/collaborators/CollaboratorsPanel';
 import {
   addCollaborator as addCollaboratorService,
@@ -508,8 +509,7 @@ export const Chessrepeat = () => {
                     />
                   </div>
 
-                  {/* Breakdown tooltip on hover: the bar's progress as a pie
-                      over the chapter's total, with the counts beside it. */}
+                  {/* How much is trained and due, on hover */}
                   <div className="board-progress-tooltip progress-card">
                     <ProgressBreakdown counts={chapter} />
                   </div>
@@ -651,6 +651,8 @@ export const Chessrepeat = () => {
               <Schedule />
             </div>
           </div>
+
+          <Footer />
         </div>
       </div>
 

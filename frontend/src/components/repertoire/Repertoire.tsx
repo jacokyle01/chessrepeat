@@ -59,13 +59,13 @@ const MoveCount = ({ entry }: { entry: Chapter }) => (
  * that aren't due (new moves count as due), so a full bar means nothing to
  * study.
  */
-// Roughly the breakdown card's width, to decide whether it fits to the left.
+// Roughly the hover line's width, to decide whether it fits to the left.
 const BREAKDOWN_WIDTH = 240;
 
 const ChapterProgress = ({ entry }: { entry: Chapter }) => {
   const due = dueCount(entry);
   const share = entry.enabledCount ? 100 - pct(due, entry.enabledCount) : 0;
-  // Hovering opens the same breakdown the board's progress bar shows. The
+  // Hovering opens the same line the board's progress bar shows. The
   // card is portalled to <body> and placed from the chart's rect — inside the
   // list it would be clipped by the scroll container. It opens to the left
   // (the chart sits at the row's right end) unless there's no room.

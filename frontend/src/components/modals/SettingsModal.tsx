@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeftIcon, MinusIcon, PlusIcon } from 'lucide-react';
+import { ArrowLeftIcon, InfoIcon, MinusIcon, PlusIcon } from 'lucide-react';
 import { useTrainerStore } from '../../store/state';
 import SegmentedControl from '../common/SegmentedControl';
 import ToggleGroup from '../common/ToggleGroup';
@@ -91,9 +91,7 @@ const SettingsModal: React.FC<{
           aria-label="Learn how training settings work"
           className="settings-help-link"
         >
-          <span className="info-glyph" aria-hidden="true">
-            i
-          </span>
+          <InfoIcon size={16} aria-hidden="true" />
         </a>
       </div>
       <SegmentedControl<SettingsSection>
@@ -204,9 +202,10 @@ const SettingsModal: React.FC<{
                 Memory algorithm
               </h3>
               <div className="settings-group">
-                <div className="settings-field">
-                  <label>Target recall ({Math.round(srsDraft.request_retention * 100)}%)</label>
+                <div className="settings-row settings-field">
+                  <label htmlFor="settings-retention">Target recall ({Math.round(srsDraft.request_retention * 100)}%)</label>
                   <input
+                    id="settings-retention"
                     type="range"
                     min={0.7}
                     max={0.99}
@@ -218,9 +217,10 @@ const SettingsModal: React.FC<{
                   />
                 </div>
 
-                <div className="settings-field">
-                  <label>Maximum interval (days)</label>
+                <div className="settings-row settings-field">
+                  <label htmlFor="settings-max-interval">Maximum interval (days)</label>
                   <input
+                    id="settings-max-interval"
                     type="number"
                     min={1}
                     max={36500}

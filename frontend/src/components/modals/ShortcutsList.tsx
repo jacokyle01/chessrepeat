@@ -18,7 +18,7 @@ const ShortcutsList: React.FC = () => {
   const bindings = useHotkeyStore((s) => s.bindings);
 
   return (
-    <>
+    <div className="shortcut-groups">
       {HOTKEY_GROUPS.map((group) => (
         <section key={group.label} className="settings-section">
           <h3 className="settings-group-title">{group.label}</h3>
@@ -35,7 +35,7 @@ const ShortcutsList: React.FC = () => {
           </div>
         </section>
       ))}
-    </>
+    </div>
   );
 };
 

@@ -261,7 +261,7 @@
   background: var(--c-gray-300);
 }
 
-/* The training breakdown on hover over the chart, beside it. Card chrome and
+/* The training line on hover over the chart, beside it. Card chrome and
    contents come from ProgressBreakdown. */
 .chapter-progress-tooltip {
   position: fixed;
