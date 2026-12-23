@@ -34,6 +34,36 @@ export const loadPremadePgn = async (id: string): Promise<string> => {
 };
 
 export const PREMADE_REPERTOIRES: PremadeRepertoire[] = [
+  // Listed in this order in the library, so these three come first.
+  // ---------- Featured ----------
+  {
+    id: 'london-hambleton-white',
+    name: 'London System',
+    trainAs: 'white',
+    preview: 'd4 d5 Bf4 Nf6 e3',
+    moves: 195,
+    authors: [{ title: 'GM', name: 'Aman Hambleton' }],
+    description: "Short & Sweet: Aman Hambleton's d4, Bf4 and e3 setup against almost anything.",
+  },
+  {
+    id: 'najdorf-black',
+    name: 'Najdorf Sicilian',
+    trainAs: 'black',
+    preview: 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6',
+    moves: 292,
+    authors: [{ title: 'GM', name: 'Anish Giri' }],
+    description: '1.e4 c5 2.Nf3 d6 with …a6, plus the Grand Prix and other anti-Sicilians.',
+  },
+  {
+    id: 'ruy-lopez-grandelius-white',
+    name: 'Ruy Lopez',
+    trainAs: 'white',
+    preview: 'e4 e5 Nf3 Nc6 Bb5',
+    moves: 226,
+    authors: [{ title: 'GM', name: 'Nils Grandelius' }],
+    description: 'The Grand Ruy Lopez: 3.Bb5 with an early d3, against 3…a6, the Berlin and the Jaenisch.',
+  },
+
   // ---------- White ----------
   {
     id: 'scotch-white',
@@ -56,15 +86,6 @@ export const PREMADE_REPERTOIRES: PremadeRepertoire[] = [
     authors: [{ title: 'CM', name: 'Volen Dyulgerov' }],
     description:
       'Short & Sweet: Ng5 and Nxf7!? against the Caro-Kann’s …Nf6, plus 4…Bf5, 4…Nd7 and the Gurgenidze.',
-  },
-  {
-    id: 'london-hambleton-white',
-    name: 'London System',
-    trainAs: 'white',
-    preview: 'd4 d5 Bf4 Nf6 e3',
-    moves: 195,
-    authors: [{ title: 'GM', name: 'Aman Hambleton' }],
-    description: "Short & Sweet: Aman Hambleton's d4, Bf4 and e3 setup against almost anything.",
   },
   {
     id: 'jobava-london-white',
@@ -147,15 +168,6 @@ export const PREMADE_REPERTOIRES: PremadeRepertoire[] = [
       'Short & Sweet: the Botvinnik English, 1.c4 and g3, against 1…e5, 1…c5, 1…c6, 1…e6, 1…Nf6 and 1…g6.',
   },
   {
-    id: 'ruy-lopez-grandelius-white',
-    name: 'Ruy Lopez',
-    trainAs: 'white',
-    preview: 'e4 e5 Nf3 Nc6 Bb5',
-    moves: 226,
-    authors: [{ title: 'GM', name: 'Nils Grandelius' }],
-    description: 'The Grand Ruy Lopez: 3.Bb5 with an early d3, against 3…a6, the Berlin and the Jaenisch.',
-  },
-  {
     id: 'trompowsky-white',
     name: 'Trompowsky',
     trainAs: 'white',
@@ -176,15 +188,6 @@ export const PREMADE_REPERTOIRES: PremadeRepertoire[] = [
   },
 
   // ---------- Black ----------
-  {
-    id: 'najdorf-black',
-    name: 'Najdorf Sicilian',
-    trainAs: 'black',
-    preview: 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6',
-    moves: 292,
-    authors: [{ title: 'GM', name: 'Anish Giri' }],
-    description: '1.e4 c5 2.Nf3 d6 with …a6, plus the Grand Prix and other anti-Sicilians.',
-  },
   {
     id: 'classical-sicilian-black',
     name: 'Classical Sicilian',

@@ -3,6 +3,7 @@ import { parseUci } from 'chessops';
 import { makeSan } from 'chessops/san';
 import { positionFromFen } from '../../util/chess';
 import { EngineLine, useEngineStore } from '../../store/engine';
+import San from '../common/San';
 import './EngineAnalysis.css';
 
 const SHOWN_MOVES = 12;
@@ -77,7 +78,9 @@ const EngineAnalysis: React.FC<{ fen: string | null }> = ({ fen }) => {
           {lines.map((line, i) => (
             <li key={i} className="engine-line">
               <span className={`engine-line-score favours-${favours(line)}`}>{formatScore(line)}</span>
-              <span className="engine-line-moves">{lineToSan(linesFen, line.uci)}</span>
+              <span className="engine-line-moves">
+                <San san={lineToSan(linesFen, line.uci)} />
+              </span>
             </li>
           ))}
         </ol>

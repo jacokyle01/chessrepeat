@@ -5,15 +5,12 @@ import {
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
-  type AuthProvider,
   type User as FirebaseUser,
 } from 'firebase/auth';
-import { SiGithub, SiLichess } from 'react-icons/si';
 import { Modal } from './Modal';
 import SegmentedControl from '../common/SegmentedControl';
-import { firebaseAuth, githubProvider, googleProvider } from '../../lib/firebase';
-import { applyLoginResponse, exchangeIdToken, exchangeLichessToken, type ExchangeResult } from '../../services/auth';
-import { getLichessAccessToken, LichessCancelled, revokeLichessToken } from '../../lib/lichess';
+import { firebaseAuth, googleProvider } from '../../lib/firebase';
+import { applyLoginResponse, exchangeIdToken, type ExchangeResult } from '../../services/auth';
 import { AvatarUploadError, deleteAvatar, uploadAvatar } from '../../services/avatar';
 import { useAuthStore, type LoginMode } from '../../store/auth';
 import './LoginModal.css';
@@ -85,10 +82,7 @@ export function LoginModal() {
   // a username before it creates the row. The ID token is re-read from
   // the Firebase user at submit time so it can't expire underneath us.
   const [pendingUser, setPendingUser] = useState<FirebaseUser | null>(null);
-  // The Lichess counterpart: a verified access token held until the
-  // username is picked, then revoked once our own session exists.
-  const [pendingLichessToken, setPendingLichessToken] = useState<string | null>(null);
-  const isPending = !!pendingUser || !!pendingLichessToken;
+  const isPending = !!pendingUser;
   const [pendingUsername, setPendingUsername] = useState('');
   // URL of a picture the user uploaded during this signup. Empty means
   // "none uploaded": the backend then falls back to the provider's photo
@@ -169,7 +163,6 @@ export function LoginModal() {
     setErrorAt('providers');
     setResetSent(false);
     setPendingUser(null);
-    setPendingLichessToken(null);
     setPendingUsername('');
     setUploadedPicture('');
     setUploading(false);
@@ -178,7 +171,6 @@ export function LoginModal() {
   };
 
   const dismiss = () => {
-    if (pendingLichessToken) revokeLichessToken(pendingLichessToken);
     reset();
     closeLogin();
   };
@@ -230,30 +222,9 @@ export function LoginModal() {
     }
   };
 
-  const signInWithLichess = () =>
+  const signInWithGoogle = () =>
     run(async () => {
-      let token: string;
-      try {
-        token = await getLichessAccessToken();
-      } catch (err) {
-        if (!(err instanceof LichessCancelled)) {
-          setError(err instanceof Error ? err.message : 'Lichess sign-in failed. Try again.');
-        }
-        return;
-      }
-      const result = await exchangeLichessToken(token);
-      if (result.kind === 'needsUsername') {
-        setPendingLichessToken(token);
-        setPendingUsername(result.suggestedUsername ?? '');
-        return;
-      }
-      revokeLichessToken(token);
-      handleExchange(result);
-    });
-
-  const signInWithFirebaseProvider = (provider: AuthProvider) =>
-    run(async () => {
-      const cred = await signInWithPopup(firebaseAuth, provider);
+      const cred = await signInWithPopup(firebaseAuth, googleProvider);
       await finishSignIn(cred.user);
     });
 
@@ -290,23 +261,16 @@ export function LoginModal() {
 
   const submitUsername = (e: React.FormEvent) => {
     e.preventDefault();
-    if (checkState !== 'available' || !isPending) return;
+    if (checkState !== 'available' || !pendingUser) return;
     const username = pendingUsername.trim().toLowerCase();
     return run(async () => {
-      let result: ExchangeResult;
-      if (pendingLichessToken) {
-        result = await exchangeLichessToken(pendingLichessToken, username);
-        if (result.kind === 'ok') revokeLichessToken(pendingLichessToken);
-      } else {
-        const idToken = await pendingUser!.getIdToken();
-        result = await exchangeIdToken(idToken, { username, picture: uploadedPicture });
-      }
+      const idToken = await pendingUser.getIdToken();
+      const result = await exchangeIdToken(idToken, { username, picture: uploadedPicture });
       handleExchange(result);
     });
   };
 
-  // Second leg of a first-time signup, or a Lichess sign-in that needed
-  // no username: hydrate on success, otherwise surface what went wrong.
+  // Second leg of a first-time signup: hydrate on success, otherwise surface what went wrong.
   const handleExchange = (result: ExchangeResult) => {
     switch (result.kind) {
       case 'ok':
@@ -369,12 +333,7 @@ export function LoginModal() {
   const initial = (pendingUsername.trim()[0] ?? pendingUser?.email?.[0] ?? '?').toUpperCase();
 
   return (
-    <Modal
-      open={showLogin}
-      onClose={dismiss}
-      title={title}
-      scrimClassName="is-stacked"
-    >
+    <Modal open={showLogin} onClose={dismiss} title={title} scrimClassName="is-stacked login-scrim">
       {/* the same segmented picker as Add to repertoire and Settings */}
       {!isPending && !resetting && (
         <SegmentedControl<LoginMode>
@@ -388,41 +347,14 @@ export function LoginModal() {
           ]}
         />
       )}
-      {!isPending && !resetting && mode === 'signin' && (
-        <div className="login-panel" role="tabpanel" aria-label="Sign in">
-          <div className="login-provider-stack">
-            <button
-              type="button"
-              className="login-provider-btn"
-              onClick={() => signInWithFirebaseProvider(googleProvider)}
-              disabled={busy}
-              aria-label="Continue with Google"
-            >
-              <GoogleMark />
-              <span>Google</span>
-            </button>
-            <button
-              type="button"
-              className="login-provider-btn"
-              onClick={signInWithLichess}
-              disabled={busy}
-              aria-label="Continue with Lichess"
-            >
-              <SiLichess aria-hidden="true" />
-              <span>Lichess</span>
-            </button>
-            <button
-              type="button"
-              className="login-provider-btn"
-              onClick={() => signInWithFirebaseProvider(githubProvider)}
-              disabled={busy}
-              aria-label="Continue with GitHub"
-            >
-              <SiGithub aria-hidden="true" />
-              <span>GitHub</span>
-            </button>
-          </div>
-          <p className="login-note">New here? Any of these creates your account too.</p>
+      {/* Google sits above the email form on both tabs: it signs in an existing
+          account and registers a new one alike */}
+      {!isPending && !resetting && (
+        <div className="login-panel">
+          <button type="button" className="login-provider-btn" onClick={signInWithGoogle} disabled={busy}>
+            <GoogleMark />
+            <span>Continue with Google</span>
+          </button>
           {error && errorAt === 'providers' && (
             <p className="login-message is-error" role="alert">
               {error}
@@ -431,37 +363,40 @@ export function LoginModal() {
           <div className="login-divider">
             <span>or with email</span>
           </div>
-          <form onSubmit={submitLogin} className="login-form">
-            <input
-              ref={loginEmailRef}
-              type="email"
-              name="email"
-              autoComplete="email"
-              placeholder="email"
-              value={loginEmail}
-              onChange={(e) => setLoginEmail(e.target.value)}
-              required
-              disabled={busy}
-            />
-            <input
-              type="password"
-              name="password"
-              autoComplete="current-password"
-              placeholder="password"
-              value={loginPassword}
-              onChange={(e) => setLoginPassword(e.target.value)}
-              required
-              disabled={busy}
-            />
-            {messageFor('signin')}
-            <button type="submit" className="login-submit" disabled={busy}>
-              Sign in
-            </button>
-            <button type="button" className="login-link" onClick={() => showReset(true)}>
-              Forgot password?
-            </button>
-          </form>
         </div>
+      )}
+
+      {!isPending && !resetting && mode === 'signin' && (
+        <form onSubmit={submitLogin} className="login-form" role="tabpanel" aria-label="Sign in">
+          <input
+            ref={loginEmailRef}
+            type="email"
+            name="email"
+            autoComplete="email"
+            placeholder="email"
+            value={loginEmail}
+            onChange={(e) => setLoginEmail(e.target.value)}
+            required
+            disabled={busy}
+          />
+          <input
+            type="password"
+            name="password"
+            autoComplete="current-password"
+            placeholder="password"
+            value={loginPassword}
+            onChange={(e) => setLoginPassword(e.target.value)}
+            required
+            disabled={busy}
+          />
+          {messageFor('signin')}
+          <button type="submit" className="login-submit" disabled={busy}>
+            Sign in
+          </button>
+          <button type="button" className="login-link" onClick={() => showReset(true)}>
+            Forgot password?
+          </button>
+        </form>
       )}
 
       {!isPending && !resetting && mode === 'signup' && (
@@ -585,42 +520,36 @@ export function LoginModal() {
                     )}
                   </span>
                 </div>
-                {/* uploads go to Firebase Storage as the signed-in Firebase
-                    user, which a Lichess sign-in doesn't have */}
-                {pendingUser && (
-                  <>
-                    <span className="login-label">
-                      Profile picture <span className="login-optional">(optional)</span>
-                    </span>
-                    <div className="login-picture-actions">
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp,image/gif"
-                        onChange={onFileChosen}
-                        hidden
-                      />
-                      <button
-                        type="button"
-                        className="login-secondary-btn"
-                        onClick={pickFile}
-                        disabled={busy || uploading}
-                      >
-                        {uploading ? 'Uploading…' : uploadedPicture ? 'Change photo' : 'Upload photo'}
-                      </button>
-                      {uploadedPicture && (
-                        <button
-                          type="button"
-                          className="login-link"
-                          onClick={removePicture}
-                          disabled={busy || uploading}
-                        >
-                          Remove
-                        </button>
-                      )}
-                    </div>
-                  </>
-                )}
+                <span className="login-label">
+                  Profile picture <span className="login-optional">(optional)</span>
+                </span>
+                <div className="login-picture-actions">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    onChange={onFileChosen}
+                    hidden
+                  />
+                  <button
+                    type="button"
+                    className="login-secondary-btn"
+                    onClick={pickFile}
+                    disabled={busy || uploading}
+                  >
+                    {uploading ? 'Uploading…' : uploadedPicture ? 'Change photo' : 'Upload photo'}
+                  </button>
+                  {uploadedPicture && (
+                    <button
+                      type="button"
+                      className="login-link"
+                      onClick={removePicture}
+                      disabled={busy || uploading}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
             <p

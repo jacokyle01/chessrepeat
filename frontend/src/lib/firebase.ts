@@ -8,7 +8,7 @@
 // don't authorise anything); the real protection is the backend
 // verifying the token signature against Google's certs.
 import { initializeApp } from 'firebase/app';
-import { getAuth, GithubAuthProvider, GoogleAuthProvider } from 'firebase/auth';
+import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { getStorage } from 'firebase/storage';
 
 const app = initializeApp({
@@ -25,8 +25,3 @@ export const googleProvider = new GoogleAuthProvider();
 // Always show the account chooser so a user with several Google
 // accounts isn't silently signed into the last one they used.
 googleProvider.setCustomParameters({ prompt: 'select_account' });
-
-// Needs the GitHub provider enabled in the Firebase console (with a GitHub
-// OAuth app's client id/secret). The default scope is enough: Firebase
-// reads the primary email and avatar.
-export const githubProvider = new GithubAuthProvider();

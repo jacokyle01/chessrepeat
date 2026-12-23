@@ -11,6 +11,7 @@ import {
   SquarePen,
 } from 'lucide-react';
 import { isExampleChapterName, useTrainerStore } from '../store/state';
+import BeckonLine from './common/BeckonLine';
 import './TrainingControls.css';
 // import SettingsButton from './SettingsButton';
 // import { bookI, recallI, gearI } from './Icons'; // Update the path if necessary
@@ -89,11 +90,12 @@ const Controls = () => {
             updateDueCounts();
           }}
           className={`control-tab-btn training-btn training-btn-study ${
-            method === 'study' ? 'is-active' : promptExample ? 'is-prompted' : ''
+            method === 'study' ? 'is-active' : ''
           }`}
         >
           <GraduationCap size={18} />
           <span className="training-btn-label">Study</span>
+          {promptExample && <BeckonLine />}
         </button>
 
         {/* EDIT */}

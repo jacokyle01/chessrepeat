@@ -38,6 +38,10 @@
    icon treatment the other .panel-action buttons get. Doubled class beats
    .panel-action, which layout.css defines later in the cascade. */
 .panel-action.repertoire-add-btn {
+  position: relative;
+  /* the beckoning line is this button's own blue, so it runs just outside it */
+  --beckon-out: 3px;
+  --beckon-radius: 0.5625rem;
   padding: 0.375rem 0.625rem;
   background: var(--c-brand-blue);
   color: var(--c-on-accent);
@@ -47,16 +51,6 @@
 .panel-action.repertoire-add-btn:hover:not(:disabled) {
   background: var(--c-accent-strong);
   color: var(--c-on-accent);
-}
-
-/* Add is the obvious next step — nothing imported yet, or the example
-   chapter studied dry — so it takes Study's first-run pulse
-   (TrainingControls.css), same blue ring. */
-.repertoire-add-btn.is-empty,
-.repertoire-add-btn.is-prompted {
-  --ring-pulse: rgb(59 130 246 / 0.85);
-  --ring-pulse-out: rgb(59 130 246 / 0);
-  animation: ring-pulse 1.5s ease-out infinite;
 }
 
 .repertoire-sync {
@@ -121,10 +115,12 @@
   border-bottom: none;
 }
 
-/* Selection is a gray band running the row's full width — square, like every
-   row. Hover sits a step lighter so the two never read as the same state. */
+/* Selection is a blue-tinted band running the row's full width — square, like
+   every row — with a solid blue edge at its start. Hover is gray, so the two
+   never read as the same state. */
 .chapter-row.is-selected {
-  background: var(--c-gray-100);
+  background: color-mix(in srgb, var(--c-brand-blue) 16%, var(--c-surface));
+  box-shadow: inset 4px 0 0 var(--c-brand-blue);
 }
 
 /* Everything in a row is centered on one axis — index, king, name, move
@@ -150,6 +146,11 @@
   background: var(--c-gray-200);
 }
 
+/* the selected row keeps its own color under the pointer, a shade deeper */
+.chapter-row.is-selected .chapter:hover {
+  background: color-mix(in srgb, var(--c-brand-blue) 10%, transparent);
+}
+
 /* The side the chapter is trained as, between the row number and the name:
    outline king for white, filled for black. This is what the per-side group
    headers used to say, moved onto the rows themselves. */
@@ -164,6 +165,18 @@
 .chapter-side svg {
   width: 0.875rem;
   height: 0.875rem;
+}
+
+/* Centered by their boxes, the king stands lower than the text beside it. A
+   pixel each way puts its base and the number and name on one line. */
+.chapter > .chapter-side {
+  transform: translateY(-1px);
+}
+
+.chapter > .chapter-index,
+.chapter > .chapter-name {
+  position: relative;
+  top: 1px;
 }
 
 /* Row number — same type as the chapter name it precedes, in a fixed column
@@ -189,7 +202,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.875rem;
-  line-height: 1;
+  /* room for descenders, which the overflow would otherwise clip */
+  line-height: 1.3;
   color: var(--c-gray-700);
 }
 
@@ -213,7 +227,7 @@
   color: var(--c-gray-600);
 }
 
-/* the selected and hovered rows are gray already, so the chip steps darker */
+/* the selected and hovered rows are filled already, so the chip steps darker */
 .chapter-row.is-selected .chapter-move-count,
 .chapter:hover .chapter-move-count {
   background: var(--c-gray-300);
@@ -306,7 +320,7 @@
   background: var(--c-gray-400);
 }
 
-/* The selected row's gray-100 fill would wash the track out too, so it sits
+/* The selected row's fill would wash the track out too, so it sits
    a step darker there as well. */
 .chapter-row.is-selected .chapter-bar {
   background: var(--c-gray-300);

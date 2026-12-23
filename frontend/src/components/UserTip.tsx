@@ -6,6 +6,7 @@ import { Chapter } from '../types/training';
 import { forEachNode } from '../util/tree';
 import { userCard } from '../util/userCard';
 import { formatDuration } from '../util/time';
+import San from './common/San';
 import './UserTip.css';
 
 type TipAction = {
@@ -15,8 +16,8 @@ type TipAction = {
 
 type TipProps = {
   icon: ReactNode;
-  title: string;
-  description: string;
+  title: ReactNode;
+  description: ReactNode;
   titleClassName?: string;
   descriptionClassName?: string;
   /** extra class on the icon wrapper, for tips whose glyph is sized differently */
@@ -170,6 +171,11 @@ export const UserTip = () => {
   if (!chapter) return null;
   const san = trainableContext?.targetMove?.data.san;
   const isWhite = chapter.trainAs == 'white';
+  const plays = (
+    <>
+      {isWhite ? 'White' : 'Black'} plays <San san={san} />
+    </>
+  );
   switch (userTip) {
     case 'recall':
       return (
@@ -184,7 +190,7 @@ export const UserTip = () => {
         <Tip
           icon={<GraduationCapIcon />}
           title="Play the move"
-          description={`${isWhite ? 'White' : 'Black'} plays ${san}`}
+          description={plays}
         />
       );
     case 'empty':
@@ -194,7 +200,11 @@ export const UserTip = () => {
         <Tip
           icon={<LucideRepeat2 color={'gold'} />}
           iconClassName="tip-icon-alternate"
-          title={`${lastGuess} is an alternate move`}
+          title={
+            <>
+              <San san={lastGuess} /> is an alternate move
+            </>
+          }
           description="Try playing a different move"
           grayIcon={false}
         />
@@ -203,8 +213,12 @@ export const UserTip = () => {
       return (
         <Tip
           icon={<XIcon />}
-          title={`${lastGuess} is incorrect`}
-          description={`${isWhite ? 'White' : 'Black'} plays ${san}`}
+          title={
+            <>
+              <San san={lastGuess} /> is incorrect
+            </>
+          }
+          description={plays}
           actions={[
             {
               label: 'CONTINUE',
@@ -220,7 +234,9 @@ export const UserTip = () => {
             {
               label: (
                 <>
-                  ADD <span className="tip-action-move">{lastGuess}</span>
+                  ADD <span className="tip-action-move">
+                    <San san={lastGuess} />
+                  </span>
                 </>
               ),
               onClick: () => {

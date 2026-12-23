@@ -22,27 +22,12 @@
 /* Hover only applies to a pill that isn't already the selected mode — the
    active pill sits on the chip and stays put. Hover is text-only: a
    background would fight the recessed track. */
-.training-btn:not(.is-active):not(.is-prompted):hover {
+.training-btn:not(.is-active):hover {
   color: var(--c-gray-800);
 }
 
 .training-btn.is-active {
   color: var(--c-gray-900);
-}
-
-/* First-run nudge: when the seeded example chapter is selected but no mode is
-   active yet, Study pulses so it reads as the obvious next step. The chip is
-   hidden in this state, so the pill carries its own fill — the app's blue,
-   with the ring set to match it. */
-.training-btn-study.is-prompted {
-  /* Near-opaque at the start of the cycle: the ring sits on the pale recessed
-     track, where a half-alpha blue barely registered. */
-  --ring-pulse: rgb(59 130 246 / 0.85);
-  --ring-pulse-out: rgb(59 130 246 / 0); /* fade out in blue, not toward black */
-  background: var(--c-brand-blue);
-  border-color: var(--c-brand-blue);
-  color: var(--c-on-accent);
-  animation: ring-pulse 1.5s ease-out infinite;
 }
 
 /* Phones: the modes keep their labels, and share the row with the move

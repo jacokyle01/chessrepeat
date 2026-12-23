@@ -7,6 +7,7 @@
 import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTrainerStore } from '../../store/state';
 import { firstMove as first, lastMove as last, nextMove as next, prevMove as prev } from '../../util/navigation';
+import BeckonLine from '../common/BeckonLine';
 import './TreeControls.css';
 /**
  * `inline` is the phone copy that sits in the row under the board, between
@@ -66,9 +67,10 @@ const PgnControls = ({ inline = false }: { inline?: boolean }) => {
           onClick={last}
           disabled={atEnd}
           aria-label="Last move"
-          className={`control-tab-btn pgn-control-btn ${beckonLast ? 'is-beckoning' : ''}`}
+          className="control-tab-btn pgn-control-btn"
         >
           <ChevronLast size={20} />
+          {beckonLast && <BeckonLine />}
         </button>
       )}
     </div>

@@ -41,7 +41,10 @@ const SettingsModal: React.FC<{
     srsDraft.maximum_interval !== srsConfig.maximum_interval ||
     srsDraft.enable_fuzz !== srsConfig.enable_fuzz ||
     srsDraft.enable_short_term !== srsConfig.enable_short_term;
-  const isDisplayDirty = displayDraft.showTimeOverlay !== display.showTimeOverlay;
+  const isDisplayDirty =
+    displayDraft.showTimeOverlay !== display.showTimeOverlay ||
+    displayDraft.showQuizComments !== display.showQuizComments ||
+    displayDraft.showPieceIcons !== display.showPieceIcons;
   const isDirty = isSearchDirty || isSrsDirty || isDisplayDirty;
 
   // Reset fills the drafts with the defaults; Save still commits them. Key
@@ -109,21 +112,53 @@ const SettingsModal: React.FC<{
 
       <div className="settings-body">
         {section === 'display' && (
-          <section className="settings-section" aria-labelledby="settings-group-board">
-            <h3 id="settings-group-board" className="settings-group-title">
-              Board
-            </h3>
-            <div className="settings-group">
-              <div className="settings-row">
-                <span id="settings-time-overlay-label">Show time until next review</span>
-                <SwitchButton
-                  aria-labelledby="settings-time-overlay-label"
-                  checked={displayDraft.showTimeOverlay}
-                  onChange={(on) => setDisplayDraft({ ...displayDraft, showTimeOverlay: on })}
-                />
+          <>
+            <section className="settings-section" aria-labelledby="settings-group-board">
+              <h3 id="settings-group-board" className="settings-group-title">
+                Board
+              </h3>
+              <div className="settings-group">
+                <div className="settings-row">
+                  <span id="settings-time-overlay-label">Show time until next review</span>
+                  <SwitchButton
+                    aria-labelledby="settings-time-overlay-label"
+                    checked={displayDraft.showTimeOverlay}
+                    onChange={(on) => setDisplayDraft({ ...displayDraft, showTimeOverlay: on })}
+                  />
+                </div>
               </div>
-            </div>
-          </section>
+            </section>
+            <section className="settings-section" aria-labelledby="settings-group-comments">
+              <h3 id="settings-group-comments" className="settings-group-title">
+                Comments
+              </h3>
+              <div className="settings-group">
+                <div className="settings-row">
+                  <span id="settings-quiz-comments-label">Enable comments when recalling a move</span>
+                  <SwitchButton
+                    aria-labelledby="settings-quiz-comments-label"
+                    checked={displayDraft.showQuizComments}
+                    onChange={(on) => setDisplayDraft({ ...displayDraft, showQuizComments: on })}
+                  />
+                </div>
+              </div>
+            </section>
+            <section className="settings-section" aria-labelledby="settings-group-notation">
+              <h3 id="settings-group-notation" className="settings-group-title">
+                Notation
+              </h3>
+              <div className="settings-group">
+                <div className="settings-row">
+                  <span id="settings-piece-icons-label">Show pieces as icons in moves</span>
+                  <SwitchButton
+                    aria-labelledby="settings-piece-icons-label"
+                    checked={displayDraft.showPieceIcons}
+                    onChange={(on) => setDisplayDraft({ ...displayDraft, showPieceIcons: on })}
+                  />
+                </div>
+              </div>
+            </section>
+          </>
         )}
 
         {section === 'shortcuts' && <ShortcutsList />}
@@ -203,7 +238,9 @@ const SettingsModal: React.FC<{
               </h3>
               <div className="settings-group">
                 <div className="settings-row settings-field">
-                  <label htmlFor="settings-retention">Target recall ({Math.round(srsDraft.request_retention * 100)}%)</label>
+                  <label htmlFor="settings-retention">
+                    Target recall ({Math.round(srsDraft.request_retention * 100)}%)
+                  </label>
                   <input
                     id="settings-retention"
                     type="range"
@@ -261,12 +298,7 @@ const SettingsModal: React.FC<{
         </div>
 
         <div className="settings-footer">
-          <button
-            type="button"
-            className="settings-reset-btn"
-            onClick={resetToDefaults}
-            disabled={isDefault}
-          >
+          <button type="button" className="settings-reset-btn" onClick={resetToDefaults} disabled={isDefault}>
             Reset to defaults
           </button>
           {/* Blue only once there's something to save; until then it just

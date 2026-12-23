@@ -2,6 +2,7 @@ import { moveTotal } from '../services/explorer';
 import { formatEval } from '../services/chessdb';
 import { useExplorer } from '../hooks/useExplorer';
 import { useTrainerStore } from '../store/state';
+import San from './common/San';
 import './Explorer.css';
 
 const pct = (n: number, d: number) => (d > 0 ? Math.round((n / d) * 100) : 0);
@@ -41,7 +42,9 @@ export const Explorer = () => {
                   }
                 }}
               >
-                <span className="explorer-move">{m.san}</span>
+                <span className="explorer-move">
+                  <San san={m.san} />
+                </span>
                 <span
                   className="explorer-eval"
                   title={ev ? `chessdb cloud eval, depth ${ev.depth}` : undefined}

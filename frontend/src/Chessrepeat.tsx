@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Chessground } from './components/Chessground';
 import Controls from './components/TrainingControls';
 import MobileCommentPopout from './components/MobileCommentPopout';
+import CopyFenButton from './components/CopyFenButton';
 
 import { useCallback, useEffect, useRef } from 'react';
 import Repertoire from './components/repertoire/Repertoire';
@@ -19,7 +20,7 @@ import Schedule from './components/MemorySchedule';
 import AddToRepertoireModal from './components/modals/AddToRepertoireModal';
 import PgnControls from './components/pgn/TreeControls';
 import PgnTree from './components/pgn/Tree';
-import { INITIAL_BOARD_FEN, parseFen } from 'chessops/fen';
+import { INITIAL_BOARD_FEN, INITIAL_FEN, parseFen } from 'chessops/fen';
 import { parseSan } from 'chessops/san';
 import { MantineProvider } from '@mantine/core';
 import { formatTime } from './util/time';
@@ -54,6 +55,7 @@ import {
   toDestMap,
 } from './util/chess';
 import { getNodeList } from './util/tree';
+import { commentShapes } from './util/comment';
 import { PendingPromotion } from './types/types';
 import { PromoRole, PromotionOverlay } from './components/PromotionOverlay';
 import './css/layout.css';
@@ -187,7 +189,21 @@ export const Chessrepeat = () => {
   // which tab the settings dialog opens on, or null when it's closed
   const [settingsSection, setSettingsSection] = useState<SettingsSection | null>(null);
   const setSettingsOpen = (open: boolean) => setSettingsSection(open ? 'algorithm' : null);
-  const [showComments, setShowComments] = useState(true);
+  // The header toggle. While a move is being asked for, the display setting can
+  // have comments start out hidden instead; the toggle then reveals them for
+  // that move only, so the next question starts hidden again. A new move or a
+  // missed one has its answer on the board already, so those aren't affected.
+  const [commentsOn, setCommentsOn] = useState(true);
+  const showQuizComments = useDisplayStore((s) => s.display.showQuizComments);
+  const isQuizzing = isTraining && (userTip === 'recall' || userTip === 'alternate');
+  const hiddenByDefault = isQuizzing && !showQuizComments;
+  // the question comments were revealed for: each one is a new context object
+  const [revealedFor, setRevealedFor] = useState<typeof trainableContext | null>(null);
+  const showComments = hiddenByDefault ? revealedFor === trainableContext : commentsOn;
+  const toggleComments = () => {
+    if (hiddenByDefault) setRevealedFor(showComments ? null : trainableContext);
+    else setCommentsOn(!commentsOn);
+  };
 
   // The engine follows the board, but sits out Study — its lines would give
   // the answers away.
@@ -204,19 +220,29 @@ export const Chessrepeat = () => {
     const activeEl = movesContainerRef.current?.querySelector('.active') as HTMLElement | null;
     if (!activeEl) return;
 
-    activeEl.scrollIntoView({
-      block: 'nearest',
-      inline: 'nearest',
-    });
+    // Comments come after their move, so bring those on screen first; whatever
+    // is last wins when they don't all fit. That's the move itself or, in Study,
+    // the new move or missed answer the tree adds under it — unless you've
+    // stepped back to an earlier move, which is then the one to keep in view.
+    const find = (selector: string) => movesContainerRef.current?.querySelector(selector);
+    const { selectedPath, trainableContext } = useTrainerStore.getState();
+    const targetEl = selectedPath === trainableContext?.startingPath ? find('.move.is-target') : null;
+    const targets = targetEl
+      ? [find('.comment.is-target'), activeEl, targetEl]
+      : [find('.comment.is-current'), activeEl];
+    for (const el of targets) {
+      el?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
   }, []);
 
   // Hiding or showing comments reflows the whole tree without changing any
-  // move's class, so the observer below never fires — bring the selected move
-  // back on screen by hand, a frame later so the new layout has settled.
+  // move's class, and Study can add a move to it, so the observer below never
+  // fires — bring the selected move back on screen by hand, a frame later so
+  // the new layout has settled.
   useEffect(() => {
     const frame = requestAnimationFrame(scrollActiveIntoView);
     return () => cancelAnimationFrame(frame);
-  }, [showComments, scrollActiveIntoView]);
+  }, [showComments, userTip, scrollActiveIntoView]);
 
   //TODO this can be a useEffect in PGNtree. when current move changes, adjust view
   useEffect(() => {
@@ -269,7 +295,18 @@ export const Chessrepeat = () => {
     return uci;
   };
 
-  const createShapes = (): DrawShape[] => {
+  // What the current move's comment draws. Hidden along with the comments.
+  const annotationShapes = (): DrawShape[] => {
+    if (!showComments) return [];
+    // On the position Study is training, the only arrow is the target move's.
+    if (isTraining && atLast()) return [];
+    return commentShapes(selectedNode?.data.comment);
+  };
+
+  // The app's own arrows, over whatever the comment draws.
+  const createShapes = (): DrawShape[] => [...annotationShapes(), ...appShapes()];
+
+  const appShapes = (): DrawShape[] => {
     // the engine's best move, while its lines are for the board as shown
     const best = engineLines[0]?.uci[0];
     if (engineActive && best && engineFen === searchableFen(boardFen)) {
@@ -442,8 +479,8 @@ export const Chessrepeat = () => {
   };
 
   const copyFen = async () => {
-    const fen = selectedNode?.data.fen || INITIAL_BOARD_FEN;
-    if (!fen) return;
+    // a chapter's root holds just the piece placement; copy a complete FEN
+    const fen = boardFen === INITIAL_BOARD_FEN ? INITIAL_FEN : boardFen;
     await navigator.clipboard.writeText(fen);
   };
 
@@ -462,7 +499,7 @@ export const Chessrepeat = () => {
       lastMove,
       modeEdit: () => setTrainingMethod('edit'),
       modeStudy: startStudy,
-      toggleComments: () => setShowComments((v) => !v),
+      toggleComments,
       // no-op in Study, where the engine button is hidden too
       toggleEngine: () => !isTraining && setEngineOn(!engineOn),
       copyFen: () => void copyFen(),
@@ -607,9 +644,10 @@ export const Chessrepeat = () => {
                       {chapter?.enabledCount ?? 0} move{chapter?.enabledCount === 1 ? '' : 's'}
                     </span>
                   </div>
+                  <CopyFenButton copyFen={copyFen} />
                   <button
                     type="button"
-                    onClick={() => setShowComments((v) => !v)}
+                    onClick={toggleComments}
                     className="toggle-comments-btn"
                     aria-pressed={!showComments}
                     aria-label={showComments ? 'Hide comments' : 'Show comments'}
@@ -631,7 +669,11 @@ export const Chessrepeat = () => {
                 </div>
                 {engineActive && <EngineAnalysis fen={boardFen} />}
                 <div className="pgn-tree-scroll">
-                  <PgnTree setActiveMoveId={setActiveMoveId} showComments={showComments} />
+                  <PgnTree
+                    setActiveMoveId={setActiveMoveId}
+                    showComments={showComments}
+                    onCommentResize={scrollActiveIntoView}
+                  />
                 </div>
               </div>
             </div>

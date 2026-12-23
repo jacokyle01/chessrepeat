@@ -29,64 +29,6 @@
   transform: scale(0.98);
 }
 
-/* Studying, scrolled back off the position being trained: the last-move
-   arrow turns light blue to point the way back, and a blue dot runs laps
-   around its edge so it catches the eye without flashing. The fixed dark sky
-   ink keeps the arrow legible on the light blue in either theme. */
-.pgn-control-btn.is-beckoning,
-.pgn-control-btn.is-beckoning:hover {
-  position: relative;
-  color: #0c4a6e;
-  background: var(--c-brand-blue-light);
-}
-
-/* The dot is centered on the button's edge and walks it clockwise. The
-   keyframe stops are weighted by side length (the chip is about 3:2), so it
-   moves at an even speed rather than racing down the short sides. */
-.pgn-control-btn.is-beckoning::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--c-brand-blue);
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  animation: pgn-control-beckon 2.4s linear infinite;
-}
-
-@keyframes pgn-control-beckon {
-  0% {
-    top: 0;
-    left: 0;
-  }
-  30% {
-    top: 0;
-    left: 100%;
-  }
-  50% {
-    top: 100%;
-    left: 100%;
-  }
-  80% {
-    top: 100%;
-    left: 0;
-  }
-  100% {
-    top: 0;
-    left: 0;
-  }
-}
-
-/* no lap for anyone who's asked for less motion — just the light blue */
-@media (prefers-reduced-motion: reduce) {
-  .pgn-control-btn.is-beckoning::after {
-    display: none;
-  }
-}
-
 /* An arrow is either a live gray chip or nothing at all — no grayed-out chip
    in between. `visibility` rather than `display` so the button keeps its slot
    and the remaining arrows stay put instead of sliding as you walk the tree. */

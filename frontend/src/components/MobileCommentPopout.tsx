@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { XIcon, MessageSquareShare, MessageSquareTextIcon } from 'lucide-react';
 import { useTrainerStore, MAX_COMMENT_CHARS } from '../store/state';
+import { commentText } from '../util/comment';
 import './modals/modals.css';
 import './MobileCommentPopout.css';
 
@@ -35,7 +36,8 @@ const MobileCommentPopout: React.FC = () => {
     ta.setSelectionRange(ta.value.length, ta.value.length);
   }, [open]);
 
-  if (!isTraining || !comment) return null;
+  // a comment that's only arrows and highlights has nothing to read
+  if (!isTraining || !commentText(comment)) return null;
 
   const openEditor = () => {
     setDraft(comment);

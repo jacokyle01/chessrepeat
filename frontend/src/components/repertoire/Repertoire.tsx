@@ -33,12 +33,13 @@ import { useThemeStore } from '../../store/theme';
 import { dueCount } from '../../util/userCard';
 import { viewUserRepertoire } from '../../services/collaborators';
 import { useMediaQuery, PHONE_QUERY } from '../../hooks/useMediaQuery';
+import BeckonLine from '../common/BeckonLine';
 import './Repertoire.css';
 
 
 /**
  * Once the example chapter has been studied dry, the next step is bringing in
- * your own openings: Study's first-run pulse moves over to the add button.
+ * your own openings: the line around Study moves over to the add button.
  */
 const usePromptAdd = () =>
   useTrainerStore((s) => {
@@ -301,10 +302,11 @@ const RepertoirePanel: React.FC<PanelProps> = ({ onOpenCollaborators, onClose })
           onClick={() => setShowingAddToRepertoireMenu(true)}
           aria-label="Add to repertoire"
           title="Add to repertoire"
-          className={`panel-action repertoire-add-btn ${isEmpty ? 'is-empty' : ''} ${promptAdd ? 'is-prompted' : ''}`}
+          className="panel-action repertoire-add-btn"
         >
           <LucideUpload size={18} />
           <span className="chapter-btn-label">add</span>
+          {(isEmpty || promptAdd) && <BeckonLine />}
         </button>
 
         <button
@@ -442,13 +444,14 @@ const CurrentChapterBar = ({ onOpen }: { onOpen: () => void }) => {
       </span>
       <button
         type="button"
-        className={`panel-action repertoire-add-btn ${isEmpty ? 'is-empty' : ''} ${promptAdd ? 'is-prompted' : ''}`}
+        className="panel-action repertoire-add-btn"
         onClick={() => setShowingAddToRepertoireMenu(true)}
         aria-label="Add to repertoire"
         title="Add to repertoire"
       >
         <LucideUpload size={18} />
         <span>add</span>
+        {(isEmpty || promptAdd) && <BeckonLine />}
       </button>
     </div>
   );

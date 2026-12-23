@@ -1,0 +1,10 @@
+/* A piece icon standing in for its letter: sized and colored by the text it's
+   in, and standing on its baseline. */
+.san-piece {
+  display: inline-block;
+  flex-shrink: 0;
+  width: auto;
+  height: 0.85em;
+  margin-right: 0.1em;
+  vertical-align: baseline;
+}

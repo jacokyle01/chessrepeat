@@ -27,6 +27,15 @@ type Source = (typeof SOURCES)[number];
 // filled in, the chapters are added as-is so their training progress survives.
 type LoadedBackup = { chapters: any[]; pgn: string };
 
+// Evens out what a keyboard types and what the library is typeset with, so
+// "king's" and "kings" both find “King’s” and "reti" finds “Réti”. NFKD splits
+// accents off their letters and turns … into three dots.
+const foldForSearch = (text: string) =>
+  text
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f'‘’ʼ`´]/g, '')
+    .toLowerCase();
+
 const AddToRepertoireModal: React.FC = () => {
   const setShowModal = useTrainerStore((s) => s.setShowingAddToRepertoireMenu);
   const addNewChapter = useTrainerStore((s) => s.addNewChapter);
@@ -102,13 +111,12 @@ const AddToRepertoireModal: React.FC = () => {
   const BlackKing = kingFor('black', isDark);
   // which sides' openings to list
   const [sideFilter, setSideFilter] = useState<SideFilter>('both');
-  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const terms = foldForSearch(query).split(/\s+/).filter(Boolean);
   const libraryMatches = PREMADE_REPERTOIRES.filter((r) => {
     if (sideFilter !== 'both' && r.trainAs !== sideFilter) return false;
-    const haystack = [r.name, ...(r.authors ?? []).flatMap((a) => [a.title, a.name])]
-      .filter(Boolean)
-      .join(' ')
-      .toLowerCase();
+    const haystack = foldForSearch(
+      [r.name, ...(r.authors ?? []).flatMap((a) => [a.title, a.name])].filter(Boolean).join(' '),
+    );
     return terms.every((t) => haystack.includes(t));
   });
 
