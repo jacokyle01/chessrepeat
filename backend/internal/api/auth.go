@@ -21,12 +21,6 @@ type idTokenVerifier func(ctx context.Context, token, projectID string) (*auth.F
 
 var verifyIDToken idTokenVerifier = auth.VerifyFirebaseIDToken
 
-// lichessVerifier is the function shape of auth.VerifyLichessToken,
-// stubbed in tests the same way as verifyIDToken.
-type lichessVerifier func(ctx context.Context, accessToken string) (*auth.LichessAccount, error)
-
-var verifyLichessToken lichessVerifier = auth.VerifyLichessToken
-
 // Login trades a Firebase ID token (from any enabled provider: Google,
 // email+password, ...) for a server session, upserting the user row on
 // the way. Chapters are created on demand via the WebSocket
@@ -60,35 +54,19 @@ func Login(db store.Repo, firebaseProjectID string) http.HandlerFunc {
 			return
 		}
 
-		completeLogin(w, r, db, identity{
-			UID:     claims.UID,
-			Email:   claims.Email,
-			Picture: claims.Picture,
-		}, body.Username, body.Picture)
+		completeLogin(w, r, db, claims, body.Username, body.Picture)
 	}
 }
 
-// identity is who a verified sign-in says the caller is, whichever
-// provider vouched for them.
-type identity struct {
-	UID     string
-	Email   string
-	Picture string
-	// SuggestedUsername prefills the username picker on first signup
-	// (the Lichess handle); empty when the provider has nothing useful.
-	SuggestedUsername string
-}
-
-// completeLogin is the provider-independent half of a sign-in: look up or
-// create the user row (asking for a username first if it's new), open a
-// session, and reply with the same {user, chapters} shape as GET
-// /repertoire.
-func completeLogin(w http.ResponseWriter, r *http.Request, db store.Repo, id identity, username, picture string) {
+// completeLogin is what follows a verified ID token: look up or create the
+// user row (asking for a username first if it's new), open a session, and
+// reply with the same {user, chapters} shape as GET /repertoire.
+func completeLogin(w http.ResponseWriter, r *http.Request, db store.Repo, claims *auth.FirebaseClaims, username, picture string) {
 	// first-time signups must pick a username. if the user doesn't
 	// exist yet and no username came in the request, bail early
 	// without writing anything — the frontend will prompt and
 	// re-submit with a username.
-	existing, err := db.FetchUser(r.Context(), id.UID)
+	existing, err := db.FetchUser(r.Context(), claims.UID)
 	if err != nil {
 		log.Println("failed to look up user:", err)
 		w.WriteHeader(http.StatusInternalServerError)
@@ -96,17 +74,13 @@ func completeLogin(w http.ResponseWriter, r *http.Request, db store.Repo, id ide
 	}
 	if existing == nil && username == "" {
 		w.Header().Set("Content-Type", "application/json")
-		resp := map[string]any{"needsUsername": true}
-		if id.SuggestedUsername != "" {
-			resp["suggestedUsername"] = id.SuggestedUsername
-		}
-		json.NewEncoder(w).Encode(resp)
+		json.NewEncoder(w).Encode(map[string]any{"needsUsername": true})
 		return
 	}
 
 	user := domain.User{
-		TokenID: id.UID,
-		Email:   id.Email,
+		TokenID: claims.UID,
+		Email:   claims.Email,
 	}
 	if existing != nil {
 		user.Username = existing.Username
@@ -131,7 +105,7 @@ func completeLogin(w http.ResponseWriter, r *http.Request, db store.Repo, id ide
 
 		pic := strings.TrimSpace(picture)
 		if pic == "" {
-			pic = id.Picture
+			pic = claims.Picture
 		}
 		if !isValidPictureURL(pic) {
 			http.Error(w, "invalid picture", http.StatusBadRequest)
@@ -169,47 +143,6 @@ func completeLogin(w http.ResponseWriter, r *http.Request, db store.Repo, id ide
 		User     domain.User                  `json:"user"`
 		Chapters []domain.ChapterTreeResponse `json:"chapters"`
 	}{User: user, Chapters: chapters})
-}
-
-// LichessLogin trades a Lichess OAuth access token (obtained by the
-// browser through Lichess's PKCE flow) for a server session. The token is
-// checked by asking Lichess whose it is; the account is keyed as
-// "lichess:<id>" so it can never collide with a Firebase uid. Lichess
-// shares no email (that needs an extra scope) and has no avatars, so both
-// start empty. Otherwise it's the same flow as Login: first sign-in asks
-// for a username, suggesting the Lichess handle.
-func LichessLogin(db store.Repo) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != "POST" {
-			w.WriteHeader(http.StatusMethodNotAllowed)
-			return
-		}
-
-		var body struct {
-			AccessToken string `json:"accessToken"`
-			Username    string `json:"username"`
-		}
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.AccessToken == "" {
-			http.Error(w, "missing accessToken", http.StatusBadRequest)
-			return
-		}
-
-		acct, err := verifyLichessToken(r.Context(), body.AccessToken)
-		if err != nil {
-			log.Println("lichess token verification failed:", err)
-			http.Error(w, "invalid access token", http.StatusUnauthorized)
-			return
-		}
-
-		suggested := strings.ToLower(acct.Username)
-		if !isValidUsername(suggested) {
-			suggested = ""
-		}
-		completeLogin(w, r, db, identity{
-			UID:               auth.LichessUIDPrefix + acct.ID,
-			SuggestedUsername: suggested,
-		}, body.Username, "")
-	}
 }
 
 // CheckUsername reports whether a username is available for signup.

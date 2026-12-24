@@ -49,7 +49,6 @@ func Register(mux *http.ServeMux, db store.Repo, firebaseProjectID string) {
 func RegisterWithLimits(mux *http.ServeMux, db store.Repo, firebaseProjectID string, limits Limits) {
 	mux.HandleFunc("GET /repertoire", GetRepertoire(db))
 	mux.HandleFunc("/login", limits.Login.HandlerFunc(Login(db, firebaseProjectID)))
-	mux.HandleFunc("/login/lichess", limits.Login.HandlerFunc(LichessLogin(db)))
 	mux.HandleFunc("/logout", Logout(db))
 	mux.HandleFunc("GET /username/check", limits.UsernameCheck.HandlerFunc(CheckUsername(db)))
 
