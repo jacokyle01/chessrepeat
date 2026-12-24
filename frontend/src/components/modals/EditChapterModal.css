@@ -1,9 +1,6 @@
 /* Rename / delete a chapter. Opened from the gear on a chapter row, which
-   renders its own scrim (.chapter-edit-backdrop in Repertoire.css). */
-
-.edit-chapter-dialog {
-  z-index: 20;
-}
+   portals it to <body> over a .modal-backdrop-settings scrim (z-index 40) —
+   high enough to cover the phone chapter picker too. */
 
 .edit-chapter-body {
   padding: 1.5rem;

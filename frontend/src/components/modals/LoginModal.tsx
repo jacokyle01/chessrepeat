@@ -8,16 +8,19 @@ import {
   type User as FirebaseUser,
 } from 'firebase/auth';
 import { Modal } from './Modal';
+import SegmentedControl from '../common/SegmentedControl';
 import { firebaseAuth, googleProvider } from '../../lib/firebase';
-import { applyLoginResponse, exchangeIdToken } from '../../services/auth';
+import { applyLoginResponse, exchangeIdToken, type ExchangeResult } from '../../services/auth';
 import { AvatarUploadError, deleteAvatar, uploadAvatar } from '../../services/avatar';
-import { useAuthStore } from '../../store/auth';
+import { useAuthStore, type LoginMode } from '../../store/auth';
 import './LoginModal.css';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
 type CheckState = 'idle' | 'pending' | 'available' | 'taken' | 'invalid';
-type Mode = 'signin' | 'signup' | 'reset';
+// Which part of the main view an action came from, so its error shows
+// beside it.
+type Section = 'providers' | 'signin' | 'signup' | 'reset';
 
 const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
 const MIN_PASSWORD = 8;
@@ -41,7 +44,7 @@ function describeFirebaseError(err: unknown): string | null {
     case 'auth/weak-password':
       return `Use at least ${MIN_PASSWORD} characters.`;
     case 'auth/account-exists-with-different-credential':
-      return 'That email is linked to a different sign-in method.';
+      return 'That email already has an account. Sign in the way you did before.';
     case 'auth/too-many-requests':
       return 'Too many attempts. Try again in a few minutes.';
     case 'auth/network-request-failed':
@@ -57,18 +60,29 @@ function describeFirebaseError(err: unknown): string | null {
 export function LoginModal() {
   const showLogin = useAuthStore((s) => s.showLogin);
   const closeLogin = useAuthStore((s) => s.closeLogin);
+  const loginMode = useAuthStore((s) => s.loginMode);
 
-  const [mode, setMode] = useState<Mode>('signin');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  // Log in and Register sit side by side; "forgot password" swaps the
+  // whole body for the reset form.
+  const [resetting, setResetting] = useState(false);
+  const [mode, setMode] = useState<LoginMode>('signin');
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [regEmail, setRegEmail] = useState('');
+  const [regPassword, setRegPassword] = useState('');
+  const [resetEmail, setResetEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorAt, setErrorAt] = useState<Section>('providers');
   const [resetSent, setResetSent] = useState(false);
+  const loginEmailRef = useRef<HTMLInputElement>(null);
+  const regEmailRef = useRef<HTMLInputElement>(null);
 
   // Set once Firebase has authenticated the user but the backend wants
   // a username before it creates the row. The ID token is re-read from
   // the Firebase user at submit time so it can't expire underneath us.
   const [pendingUser, setPendingUser] = useState<FirebaseUser | null>(null);
+  const isPending = !!pendingUser;
   const [pendingUsername, setPendingUsername] = useState('');
   // URL of a picture the user uploaded during this signup. Empty means
   // "none uploaded": the backend then falls back to the provider's photo
@@ -120,12 +134,33 @@ export function LoginModal() {
     };
   }, [pendingUsername]);
 
+  // open on the tab the caller asked for ("Log in" vs "Register")
+  useEffect(() => {
+    if (showLogin) setMode(loginMode);
+  }, [showLogin, loginMode]);
+
+  // and put the cursor in that tab's email field
+  useEffect(() => {
+    if (!showLogin) return;
+    (mode === 'signup' ? regEmailRef : loginEmailRef).current?.focus();
+  }, [showLogin, mode]);
+
+  const switchTab = (next: LoginMode) => {
+    setMode(next);
+    setError(null);
+  };
+
   const reset = () => {
+    setResetting(false);
     setMode('signin');
-    setEmail('');
-    setPassword('');
+    setLoginEmail('');
+    setLoginPassword('');
+    setRegEmail('');
+    setRegPassword('');
+    setResetEmail('');
     setBusy(false);
     setError(null);
+    setErrorAt('providers');
     setResetSent(false);
     setPendingUser(null);
     setPendingUsername('');
@@ -140,8 +175,9 @@ export function LoginModal() {
     closeLogin();
   };
 
-  const switchMode = (next: Mode) => {
-    setMode(next);
+  const showReset = (on: boolean) => {
+    setResetting(on);
+    if (on) setResetEmail(loginEmail);
     setError(null);
     setResetSent(false);
   };
@@ -171,10 +207,11 @@ export function LoginModal() {
     }
   };
 
-  const run = async (fn: () => Promise<void>) => {
+  const run = async (fn: () => Promise<void>, at: Section = 'providers') => {
     if (busy) return;
     setBusy(true);
     setError(null);
+    setErrorAt(at);
     try {
       await fn();
     } catch (err) {
@@ -191,30 +228,35 @@ export function LoginModal() {
       await finishSignIn(cred.user);
     });
 
-  const submitEmailForm = (e: React.FormEvent) => {
+  const submitLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    const addr = email.trim();
-    if (mode === 'reset') {
-      return run(async () => {
-        await sendPasswordResetEmail(firebaseAuth, addr);
-        setResetSent(true);
-      });
-    }
-    if (password.length < MIN_PASSWORD && mode === 'signup') {
+    return run(async () => {
+      const cred = await signInWithEmailAndPassword(firebaseAuth, loginEmail.trim(), loginPassword);
+      await finishSignIn(cred.user);
+    }, 'signin');
+  };
+
+  const submitRegister = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (regPassword.length < MIN_PASSWORD) {
+      setErrorAt('signup');
       setError(`Use at least ${MIN_PASSWORD} characters.`);
       return;
     }
     return run(async () => {
-      const cred =
-        mode === 'signup'
-          ? await createUserWithEmailAndPassword(firebaseAuth, addr, password)
-          : await signInWithEmailAndPassword(firebaseAuth, addr, password);
-      if (mode === 'signup') {
-        // best-effort; the backend doesn't gate on verification today
-        sendEmailVerification(cred.user).catch((err) => console.warn('verification email failed', err));
-      }
+      const cred = await createUserWithEmailAndPassword(firebaseAuth, regEmail.trim(), regPassword);
+      // best-effort; the backend doesn't gate on verification today
+      sendEmailVerification(cred.user).catch((err) => console.warn('verification email failed', err));
       await finishSignIn(cred.user);
-    });
+    }, 'signup');
+  };
+
+  const submitReset = (e: React.FormEvent) => {
+    e.preventDefault();
+    return run(async () => {
+      await sendPasswordResetEmail(firebaseAuth, resetEmail.trim());
+      setResetSent(true);
+    }, 'reset');
   };
 
   const submitUsername = (e: React.FormEvent) => {
@@ -224,22 +266,27 @@ export function LoginModal() {
     return run(async () => {
       const idToken = await pendingUser.getIdToken();
       const result = await exchangeIdToken(idToken, { username, picture: uploadedPicture });
-      switch (result.kind) {
-        case 'ok':
-          applyLoginResponse(result.data);
-          reset();
-          return;
-        case 'usernameTaken':
-          setCheckState('taken');
-          return;
-        case 'needsUsername':
-          setError('Login failed. Try again.');
-          return;
-        case 'error':
-          setError(result.message);
-          return;
-      }
+      handleExchange(result);
     });
+  };
+
+  // Second leg of a first-time signup: hydrate on success, otherwise surface what went wrong.
+  const handleExchange = (result: ExchangeResult) => {
+    switch (result.kind) {
+      case 'ok':
+        applyLoginResponse(result.data);
+        reset();
+        return;
+      case 'usernameTaken':
+        setCheckState('taken');
+        return;
+      case 'needsUsername':
+        setError('Login failed. Try again.');
+        return;
+      case 'error':
+        setError(result.message);
+        return;
+    }
   };
 
   const pickFile = () => fileInputRef.current?.click();
@@ -272,101 +319,152 @@ export function LoginModal() {
     void deleteAvatar(pendingUser);
   };
 
-  const title = pendingUser ? 'Set up your profile' : mode === 'reset' ? 'Reset password' : 'Welcome';
+  const title = isPending ? 'Set up your profile' : resetting ? 'Reset password' : 'Sign in or register';
+  // the error line under a given section; reserves its height either way
+  const messageFor = (at: Section, extra?: React.ReactNode) => (
+    <p className={`login-message${error && errorAt === at ? ' is-error' : ''}`} role="alert">
+      {errorAt === at ? error : null}
+      {!(error && errorAt === at) && extra}
+    </p>
+  );
 
   // what the preview shows: the upload if there is one, else Google's photo
   const previewUrl = uploadedPicture || pendingUser?.photoURL || '';
   const initial = (pendingUsername.trim()[0] ?? pendingUser?.email?.[0] ?? '?').toUpperCase();
 
   return (
-    <Modal open={showLogin} onClose={dismiss} title={title} scrimClassName="is-stacked">
-      {!pendingUser && (
-        <div className="login-body">
-          {mode !== 'reset' && (
-            <>
-              <div className="login-tabs" role="tablist">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === 'signin'}
-                  className={`login-tab${mode === 'signin' ? ' is-active' : ''}`}
-                  onClick={() => switchMode('signin')}
-                >
-                  Log in
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === 'signup'}
-                  className={`login-tab${mode === 'signup' ? ' is-active' : ''}`}
-                  onClick={() => switchMode('signup')}
-                >
-                  Sign up
-                </button>
-              </div>
-              <button type="button" className="login-google-btn" onClick={signInWithGoogle} disabled={busy}>
-                <GoogleMark />
-                <span>Continue with Google</span>
-              </button>
-              <div className="login-divider">
-                <span>or</span>
-              </div>
-            </>
-          )}
-
-          <form onSubmit={submitEmailForm} className="login-form">
-            <input
-              type="email"
-              name="email"
-              autoComplete="email"
-              placeholder="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              disabled={busy}
-            />
-            {mode !== 'reset' && (
-              <input
-                type="password"
-                name="password"
-                autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-                placeholder={mode === 'signup' ? `password (${MIN_PASSWORD}+ characters)` : 'password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                minLength={mode === 'signup' ? MIN_PASSWORD : undefined}
-                required
-                disabled={busy}
-              />
-            )}
-
-            <p className={`login-message${error ? ' is-error' : ''}`} role="alert">
+    <Modal open={showLogin} onClose={dismiss} title={title} scrimClassName="is-stacked login-scrim">
+      {/* the same segmented picker as Add to repertoire and Settings */}
+      {!isPending && !resetting && (
+        <SegmentedControl<LoginMode>
+          className="modal-heading-tabs login-tabs"
+          ariaLabel="Sign in or register"
+          value={mode}
+          onChange={switchTab}
+          options={[
+            { value: 'signin', label: 'Sign in' },
+            { value: 'signup', label: 'Register' },
+          ]}
+        />
+      )}
+      {/* Google sits above the email form on both tabs: it signs in an existing
+          account and registers a new one alike */}
+      {!isPending && !resetting && (
+        <div className="login-panel">
+          <button type="button" className="login-provider-btn" onClick={signInWithGoogle} disabled={busy}>
+            <GoogleMark />
+            <span>Continue with Google</span>
+          </button>
+          {error && errorAt === 'providers' && (
+            <p className="login-message is-error" role="alert">
               {error}
-              {!error && resetSent && 'If that address has an account, a reset link is on its way.'}
             </p>
-
-            <button type="submit" className="login-submit" disabled={busy}>
-              {mode === 'signup' ? 'Sign up' : mode === 'reset' ? 'Send reset link' : 'Log in'}
-            </button>
-          </form>
-
-          <div className="login-links">
-            {mode === 'signin' && (
-              <button type="button" className="login-link" onClick={() => switchMode('reset')}>
-                Forgot password?
-              </button>
-            )}
-            {mode === 'reset' && (
-              <button type="button" className="login-link" onClick={() => switchMode('signin')}>
-                Back to log in
-              </button>
-            )}
+          )}
+          <div className="login-divider">
+            <span>or with email</span>
           </div>
-
-          {mode === 'signup' && <p className="login-note">You'll pick a username on the next step.</p>}
         </div>
       )}
 
-      {pendingUser && (
+      {!isPending && !resetting && mode === 'signin' && (
+        <form onSubmit={submitLogin} className="login-form" role="tabpanel" aria-label="Sign in">
+          <input
+            ref={loginEmailRef}
+            type="email"
+            name="email"
+            autoComplete="email"
+            placeholder="email"
+            value={loginEmail}
+            onChange={(e) => setLoginEmail(e.target.value)}
+            required
+            disabled={busy}
+          />
+          <input
+            type="password"
+            name="password"
+            autoComplete="current-password"
+            placeholder="password"
+            value={loginPassword}
+            onChange={(e) => setLoginPassword(e.target.value)}
+            required
+            disabled={busy}
+          />
+          {messageFor('signin')}
+          <button type="submit" className="login-submit" disabled={busy}>
+            Sign in
+          </button>
+          <button type="button" className="login-link" onClick={() => showReset(true)}>
+            Forgot password?
+          </button>
+        </form>
+      )}
+
+      {!isPending && !resetting && mode === 'signup' && (
+        <form onSubmit={submitRegister} className="login-form" role="tabpanel" aria-label="Register">
+          <input
+            ref={regEmailRef}
+            type="email"
+            name="email"
+            autoComplete="email"
+            placeholder="email"
+            value={regEmail}
+            onChange={(e) => setRegEmail(e.target.value)}
+            required
+            disabled={busy}
+          />
+          <input
+            type="password"
+            name="new-password"
+            autoComplete="new-password"
+            placeholder={`password (${MIN_PASSWORD}+ characters)`}
+            value={regPassword}
+            onChange={(e) => setRegPassword(e.target.value)}
+            minLength={MIN_PASSWORD}
+            required
+            disabled={busy}
+          />
+          {messageFor('signup')}
+          <button type="submit" className="login-submit" disabled={busy}>
+            Register
+          </button>
+          <p className="login-note">You'll pick a username on the next step.</p>
+        </form>
+      )}
+
+      {/* the way across to the other tab, at the foot of the card */}
+      {!isPending && !resetting && (
+        <p className="login-switch">
+          {mode === 'signin' ? "Don't have an account? " : 'Already have an account? '}
+          <button type="button" onClick={() => switchTab(mode === 'signin' ? 'signup' : 'signin')}>
+            {mode === 'signin' ? 'Register' : 'Sign in'}
+          </button>
+        </p>
+      )}
+
+      {!isPending && resetting && (
+        <form onSubmit={submitReset} className="login-form login-reset">
+          <input
+            type="email"
+            name="email"
+            autoComplete="email"
+            placeholder="email"
+            value={resetEmail}
+            onChange={(e) => setResetEmail(e.target.value)}
+            required
+            autoFocus
+            disabled={busy}
+          />
+          {messageFor('reset', resetSent && 'If that address has an account, a reset link is on its way.')}
+          <button type="submit" className="login-submit" disabled={busy}>
+            Send reset link
+          </button>
+          <button type="button" className="login-link" onClick={() => showReset(false)}>
+            Back to sign in
+          </button>
+        </form>
+      )}
+
+      {isPending && (
         <div className="login-username">
           <form onSubmit={submitUsername}>
             <div className="login-profile">

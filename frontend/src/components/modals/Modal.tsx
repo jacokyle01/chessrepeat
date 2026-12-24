@@ -11,11 +11,13 @@ export const Modal: React.FC<{
   children: React.ReactNode;
   /** extra class on the scrim; use `is-stacked` to sit above another open modal. */
   scrimClassName?: string;
-}> = ({ open, onClose, title, children, scrimClassName = '' }) => {
+  /** extra class on the card, e.g. a width modifier */
+  cardClassName?: string;
+}> = ({ open, onClose, title, children, scrimClassName = '', cardClassName = '' }) => {
   if (!open) return null;
   return (
     <div className={`simple-modal-scrim ${scrimClassName}`}>
-      <div className="simple-modal-card">
+      <div className={`simple-modal-card ${cardClassName}`}>
         <h2>{title}</h2>
         <div>{children}</div>
         <button onClick={onClose} className="simple-modal-close" aria-label="Close" type="button">

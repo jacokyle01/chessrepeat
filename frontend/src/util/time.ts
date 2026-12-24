@@ -27,3 +27,21 @@ export const formatTime = (seconds: number) => {
     return `${seconds}s`;
   }
 };
+
+const DURATION_UNITS: [number, string][] = [
+  [SECONDS_A_YEAR, 'year'],
+  [SECONDS_A_MONTH, 'month'],
+  [SECONDS_A_WEEK, 'week'],
+  [SECONDS_A_DAY, 'day'],
+  [SECONDS_A_HOUR, 'hour'],
+  [SECONDS_A_MINUTE, 'minute'],
+  [1, 'second'],
+];
+
+// Spelled out and rounded to the largest whole unit, for prose:
+// "3 months", "1 day", "45 seconds".
+export const formatDuration = (seconds: number) => {
+  const [size, unit] = DURATION_UNITS.find(([size]) => seconds >= size) ?? [1, 'second'];
+  const count = Math.max(1, Math.round(seconds / size));
+  return `${count} ${unit}${count === 1 ? '' : 's'}`;
+};

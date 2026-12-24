@@ -4,15 +4,14 @@ import {
   FilePenLineIcon,
   FolderCog2,
   GraduationCap,
-  GraduationCapIcon,
-  History,
   Lightbulb,
   Repeat2,
   Settings,
   Settings2,
   SquarePen,
 } from 'lucide-react';
-import { EXAMPLE_CHAPTER_NAME, useTrainerStore } from '../store/state';
+import { isExampleChapterName, useTrainerStore } from '../store/state';
+import BeckonLine from './common/BeckonLine';
 import './TrainingControls.css';
 // import SettingsButton from './SettingsButton';
 // import { bookI, recallI, gearI } from './Icons'; // Update the path if necessary
@@ -28,21 +27,26 @@ const Controls = () => {
   // Subscribed, not read off getState(): getState() returns whatever the store
   // holds at render time without registering a dependency, so this component
   // only saw a mode change if some *other* subscription happened to re-render
-  // it first — which is exactly the window the Learn nudge lives in.
+  // it first — which is exactly the window the Study nudge lives in.
   const method = useTrainerStore((s) => s.trainingMethod);
   const setNextTrainable = useTrainerStore((s) => s.setNextTrainablePosition);
   const updateDueCounts = useTrainerStore((s) => s.updateDueCounts);
 
   const repertoire = useTrainerStore((s) => s.repertoire);
+  const shakeTip = useTrainerStore((s) => s.shakeTip);
+  // Nothing to study or edit yet: don't switch modes, just shake the tip,
+  // which says to add first. Returns whether the click was swallowed.
+  const shakeIfEmpty = () => {
+    if (repertoire.length > 0) return false;
+    shakeTip();
+    return true;
+  };
   const selectedChapterId = useTrainerStore((s) => s.selectedChapterId);
   const name = repertoire.find((c) => c.uuid === selectedChapterId)?.name || '';
 
   // Nudge new users toward their first review: when the seeded example
-  // chapter is selected but no training mode is active yet, make Learn pop.
-  // Compared loosely — the name survives an IDB round trip and a server fetch,
-  // and an exact match would silently drop the nudge over a stray space.
-  const promptExample =
-    !method && name.trim().toLowerCase() === EXAMPLE_CHAPTER_NAME.toLowerCase();
+  // chapter is selected but no training mode is active yet, make Study pop.
+  const promptExample = !method && isExampleChapterName(name);
 
   // The raised chip behind the active pill is positioned from the active
   // button's own box, so it slides (and resizes) between modes. The buttons
@@ -72,52 +76,42 @@ const Controls = () => {
     return () => ro.disconnect();
   }, [method]);
 
-  //TODO difference between handleLearn and setting mode to learn?
   return (
     <div className="training-controls-wrap">
       <div id="training-controls" className="control-tab" ref={trackRef}>
+        {/* STUDY: new moves are taught, due ones are asked */}
+        <button
+          ref={method === 'study' ? activeRef : undefined}
+          title="Study"
+          onClick={() => {
+            if (shakeIfEmpty()) return;
+            setTrainingMethod('study');
+            setNextTrainable();
+            updateDueCounts();
+          }}
+          className={`control-tab-btn training-btn training-btn-study ${
+            method === 'study' ? 'is-active' : ''
+          }`}
+        >
+          <GraduationCap size={18} />
+          <span className="training-btn-label">Study</span>
+          {promptExample && <BeckonLine />}
+        </button>
+
         {/* EDIT */}
         <button
           ref={method === 'edit' ? activeRef : undefined}
-          onClick={() => setTrainingMethod('edit')}
+          onClick={() => {
+            if (shakeIfEmpty()) return;
+            setTrainingMethod('edit');
+          }}
+          title="Edit"
           className={`control-tab-btn training-btn training-btn-edit ${
             method === 'edit' ? 'is-active' : ''
           }`}
         >
           <SquarePen size={18} />
-          Edit
-        </button>
-
-        {/* LEARN */}
-        <button
-          ref={method === 'learn' ? activeRef : undefined}
-          onClick={() => {
-            setTrainingMethod('learn');
-            setNextTrainable();
-            updateDueCounts();
-          }}
-          className={`control-tab-btn training-btn training-btn-learn ${
-            method === 'learn' ? 'is-active' : promptExample ? 'is-prompted' : ''
-          }`}
-        >
-          <GraduationCap size={18} />
-          Learn
-        </button>
-
-        {/* RECALL */}
-        <button
-          ref={method === 'recall' ? activeRef : undefined}
-          onClick={() => {
-            setTrainingMethod('recall');
-            setNextTrainable();
-            updateDueCounts();
-          }}
-          className={`control-tab-btn training-btn training-btn-recall ${
-            method === 'recall' ? 'is-active' : ''
-          }`}
-        >
-          <History size={18} />
-          Recall
+          <span className="training-btn-label">Edit</span>
         </button>
 
         <div

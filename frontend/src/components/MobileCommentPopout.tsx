@@ -1,14 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { XIcon, MessageSquareShare, MessageSquareTextIcon } from 'lucide-react';
 import { useTrainerStore, MAX_COMMENT_CHARS } from '../store/state';
+import { commentText } from '../util/comment';
 import './modals/modals.css';
 import './MobileCommentPopout.css';
 
 /**
- * Mobile-only affordance shown during learn/recall when the current move
+ * Mobile-only affordance shown while studying when the current move
  * carries a comment. On phones the PGN tree (where comments normally live)
  * is hidden, so this surfaces the comment as a tab between the
- * Edit/Learn/Recall pills and the settings pill. Tapping it opens a modal
+ * Study/Edit pills and the settings pill. Tapping it opens a modal
  * to read and edit the comment.
  */
 const MobileCommentPopout: React.FC = () => {
@@ -23,7 +24,7 @@ const MobileCommentPopout: React.FC = () => {
   const [draft, setDraft] = useState(comment);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
-  const isTraining = trainingMethod === 'learn' || trainingMethod === 'recall';
+  const isTraining = trainingMethod === 'study';
 
   useEffect(() => {
     if (!open) return;
@@ -35,7 +36,8 @@ const MobileCommentPopout: React.FC = () => {
     ta.setSelectionRange(ta.value.length, ta.value.length);
   }, [open]);
 
-  if (!isTraining || !comment) return null;
+  // a comment that's only arrows and highlights has nothing to read
+  if (!isTraining || !commentText(comment)) return null;
 
   const openEditor = () => {
     setDraft(comment);

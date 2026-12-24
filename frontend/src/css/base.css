@@ -140,8 +140,7 @@
   --c-well: rgb(0 0 0 / 0.05);
   --c-well-hover: rgb(0 0 0 / 0.1);
 
-  /* the second half of the wordmark, and the thumb of every scrollbar */
-  --c-wordmark-accent: #57534e;
+  /* the thumb of every scrollbar */
   --c-scrollbar: var(--c-gray-400);
   --c-scrollbar-hover: var(--c-gray-500);
 
@@ -292,7 +291,6 @@
   --c-well: rgb(255 255 255 / 0.06);
   --c-well-hover: rgb(255 255 255 / 0.12);
 
-  --c-wordmark-accent: #a8a29e;
   --c-scrollbar: #454c58;
   --c-scrollbar-hover: #5d6673;
 
@@ -461,4 +459,17 @@ video {
 
 [hidden] {
   display: none;
+}
+
+/* read by screen readers, not drawn */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }

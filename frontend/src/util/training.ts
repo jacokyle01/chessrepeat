@@ -12,7 +12,6 @@ import {
   TrainableNode,
   TrainingContext,
   TrainingData,
-  TrainingMethod,
 } from '../types/training';
 import { childById, forEachNode } from './tree';
 import { downloadTextFile } from './io';
@@ -20,6 +19,7 @@ import { defaultHeaders, makePgn, Node, PgnNodeData, startingPosition, transform
 import { scalachessCharPair } from 'chessops/compat';
 import { Color } from 'chessops';
 import { userCard } from './userCard';
+import type { Card } from 'ts-fsrs';
 
 export const trainingContext = (color: Color): TrainingContext => {
   return {
@@ -121,17 +121,25 @@ export function merge(n1: TrainableNode, n2: TrainableNode): void {
 //TODO better type for getNext
 //TODO return a path?
 /*
-for learn:
-  - have we learned everything? Y/N
-  - there may hidden moves to learn which the training settings preclude us from looking @ 
-
-for recall: 
-
+  The next move to study, in search order: the first enabled move that has
+  never been seen or is due for review. With `unseenFirst`, never-seen moves
+  are all taken before any review. There may be hidden moves the search limit
+  precludes us from looking at.
 */
-export function computeNextTrainableNode(
+export function computeNextTrainableNode(root: TrainableNode, search: NodeSearch): TrainableContext | null {
+  const isDue = (card: Card | null) => !card || new Date(card.due).getTime() <= Date.now();
+  if (search.unseenFirst) {
+    return findTrainableNode(root, search, (card) => !card) ?? findTrainableNode(root, search, isDue);
+  }
+  return findTrainableNode(root, search, isDue);
+}
+
+// The first enabled move, in search order, whose card (null when never seen)
+// passes `matches`.
+function findTrainableNode(
   root: TrainableNode,
-  method: TrainingMethod,
   search: NodeSearch,
+  matches: (card: Card | null) => boolean,
 ): TrainableContext | null {
   const { algorithm, limit } = search;
   //initialization
@@ -161,26 +169,11 @@ export function computeNextTrainableNode(
     const pos = entry.nodeList.at(-1)!;
 
     //test if match
-    if (pos.data.enabled) {
-      const card = userCard(pos.data);
-      switch (method) {
-        case 'recall': //recall if due
-          if (card && new Date(card.due).getTime() <= Date.now()) {
-            return {
-              startingPath: entry.pathToHere,
-              targetMove: entry.targetNode,
-            };
-          }
-          break;
-        case 'learn': //learn if unseen
-          if (!card) {
-            return {
-              startingPath: entry.pathToHere,
-              targetMove: entry.targetNode,
-            };
-          }
-          break;
-      }
+    if (pos.data.enabled && matches(userCard(pos.data))) {
+      return {
+        startingPath: entry.pathToHere,
+        targetMove: entry.targetNode,
+      };
     }
 
     //push child nodes

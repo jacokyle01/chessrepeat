@@ -1,198 +1,508 @@
-/* Import dialog — a PGN paste/upload tab and a JSON-backup restore tab. */
+/* Add to repertoire — pick chapters from the library, or paste / upload a
+   PGN (or a JSON backup) of your own. Laid out like the Settings dialog:
+   off-white ground, titled white groups, a segmented source picker. */
 
 /* Stacks above every other modal: it can be opened from the repertoire panel
    while the login prompt is already up.
 
-   Head / scrolling body / pinned footer, capped at the viewport height: the
-   PGN tab is tall enough to overflow a short window, and the dialog is
-   centered with a transform, so without this the submit button falls off the
-   bottom of the screen with no way to scroll to it. */
+   Top bar / scrolling body / pinned footer, capped at the viewport height: the
+   form is tall enough to overflow a short window, so without this the submit
+   button falls off the bottom of the screen with no way to scroll to it.
+
+   Hung from a fixed top rather than centered: searching the library changes
+   the height, and only the bottom edge should move. */
 .modal-dialog.add-rep-dialog {
+  /* Settings' palette: an off-white dialog with white groups on it */
+  --add-rep-bg: #fbfbfb;
+  --add-rep-group-bg: #ffffff;
   z-index: 1000;
   display: flex;
   flex-direction: column;
-  /* the same clearance every other dialog leaves top and bottom */
-  max-height: calc(100dvh - 6rem);
+  /* wide enough for three library cards a row */
+  max-width: 50rem;
+  top: 2rem;
+  transform: translateX(-50%);
+  max-height: calc(100dvh - 4rem);
   overflow: hidden;
+  background: var(--add-rep-bg);
+}
+
+/* dark: as Settings — the dialog on the surface color, groups a step lighter */
+:root[data-theme='dark'] .modal-dialog.add-rep-dialog {
+  --add-rep-bg: var(--c-surface);
+  --add-rep-group-bg: var(--c-gray-100);
 }
 
 .add-rep-form {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   min-height: 0;
 }
 
-.add-rep-head {
+/* ---------- top bar: back arrow + title block (.modal-heading) ---------- */
+.add-rep-topbar {
   flex-shrink: 0;
-  padding: 1.5rem;
-  border-bottom: 1px solid var(--c-gray-200);
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 1rem 1.5rem 0;
 }
 
+.add-rep-dialog > .modal-heading-tabs {
+  flex-shrink: 0;
+}
+
+.add-rep-back-btn {
+  flex-shrink: 0;
+  display: flex;
+  padding: 0.375rem;
+  border-radius: 0.375rem;
+  color: var(--c-gray-600);
+  transition: color 150ms, background 150ms;
+}
+
+.add-rep-back-btn:hover {
+  color: var(--c-gray-900);
+  background: var(--c-recessed);
+}
+
+.add-rep-back-btn svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* Every picker in the dialog: text-only hover, darker when active — as in
+   Settings. */
+.add-rep-dialog .segmented-btn:not(.is-active):hover {
+  color: var(--c-gray-800);
+}
+
+.add-rep-dialog .segmented-btn.is-active {
+  color: var(--c-gray-900);
+}
+
+/* Nothing in the dialog is bold (as in Settings). */
+.add-rep-dialog .toggle-group-option,
+.add-rep-dialog .control-tab-btn {
+  font-weight: 400;
+}
+
+/* ---------- body ---------- */
 /* the only part that scrolls */
 .add-rep-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  /* so the cards don't resize when a search leaves too few to scroll */
+  scrollbar-gutter: stable both-edges;
+  padding: 1rem 0 0.5rem;
 }
 
-.add-rep-footer {
-  flex-shrink: 0;
-  padding: 1rem 1.5rem;
-  border-top: 1px solid var(--c-gray-200);
-  background: var(--c-surface);
+/* The scrollbar's width varies by browser and is taken from the side margin,
+   not the content: each child spans the dialog less its 1.5rem margins. */
+.add-rep-body > * {
+  width: calc(100cqi - 3rem);
+  margin-inline: auto;
 }
 
-.add-rep-head h2 {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--c-gray-800);
-}
-
-/* ---------- tabs ---------- */
-.add-rep-tabs {
-  display: inline-flex;
-  margin-top: 1rem;
-  padding: 0.25rem;
-  border: 1px solid var(--c-gray-200);
-  border-radius: 0.5rem;
-  background: var(--c-gray-50);
-}
-
-.add-rep-tab {
-  padding: 0.5rem 1rem;
-  border-radius: 0.375rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--c-gray-600);
-  transition: color 150ms, background-color 150ms;
-}
-
-.add-rep-tab:hover {
-  color: var(--c-gray-900);
-}
-
-.add-rep-tab.is-active {
-  background: var(--c-surface);
-  color: var(--c-gray-900);
-  box-shadow: var(--shadow);
-}
-
-/* ---------- body ---------- */
-.add-rep-body {
-  padding: 1.5rem;
-}
-
-.add-rep-field {
-  margin-bottom: 1rem;
-}
-
-.add-rep-field label {
-  display: block;
-  margin-bottom: 0.5rem;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--c-gray-700);
-}
-
-.add-rep-name-input {
-  width: 100%;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--c-gray-200);
-  border-radius: 0.25rem;
-  line-height: 1.25;
-  color: var(--c-gray-700);
-  box-shadow: var(--shadow);
-  appearance: none;
-}
-
-.add-rep-name-input:focus {
-  outline: none;
-}
-
-.add-rep-pgn-input {
-  display: block;
-  width: 100%;
-  padding: 0.75rem;
-  border: 1px solid var(--c-gray-300);
-  border-radius: 0.5rem;
-  font-size: 0.875rem;
-  color: var(--c-gray-700);
-  box-shadow: var(--shadow);
-}
-
-.add-rep-file-input {
-  font-size: 0.875rem;
-}
-
-.add-rep-field .add-rep-file-input {
-  margin-top: 0.5rem;
-}
-
-/* ---------- "train as" colour picker ---------- */
-.add-rep-train-as {
+/* A section: its title above, then its contents on a white group. */
+.add-rep-section {
   margin-bottom: 1.25rem;
 }
 
-.add-rep-train-as > label {
-  display: block;
-  margin-bottom: 0.75rem;
+.add-rep-group-title {
+  margin: 0 0 0.5rem;
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: 500;
+  color: var(--c-gray-800);
+}
+
+.add-rep-group-title label {
+  cursor: pointer;
+}
+
+/* what the field takes, quieter beside its title */
+.add-rep-group-note {
+  margin-left: 0.375rem;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--c-gray-500);
+}
+
+.add-rep-group {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--c-gray-200);
+  border-radius: 0.5rem;
+  background: var(--add-rep-group-bg);
+}
+
+/* Text inputs match the settings dialog's fields: hairline border, blue on
+   focus. */
+.add-rep-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--c-gray-300);
+  border-radius: 0.375rem;
+  background: var(--c-surface);
+  font-family: inherit;
+  font-size: 0.875rem;
+  color: var(--c-gray-700);
+  transition: border-color 150ms, box-shadow 150ms;
+}
+
+.add-rep-input:focus {
+  outline: none;
+  border-color: var(--c-brand-blue);
+  box-shadow: 0 0 0 2px rgb(59 130 246 / 0.2);
+}
+
+.add-rep-pgn-input {
+  resize: vertical;
+}
+
+/* Native file input, its button restyled as a recessed chip like the rest of
+   the dialog's secondary controls. */
+.add-rep-file-input {
+  margin-top: 0.5rem;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  color: var(--c-gray-500);
+}
+
+.add-rep-file-input::file-selector-button {
+  margin-right: 0.625rem;
+  padding: 0.3125rem 0.75rem;
+  border: none;
+  border-radius: 0.375rem;
+  background: var(--c-recessed);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--c-gray-700);
+  cursor: pointer;
+  transition: background 150ms;
+}
+
+.add-rep-file-input::file-selector-button:hover {
+  background: var(--c-gray-200);
+}
+
+/* One setting per line: label left, control right (as in settings). */
+.add-rep-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.875rem;
   color: var(--c-gray-700);
 }
 
-.add-rep-colors {
+/* White / Black: the blue-selected toggle group, at a fixed width so the
+   two options don't squeeze down to their labels. */
+.add-rep-row-toggle {
+  flex-shrink: 0;
+  width: 11rem;
+}
+
+/* ---------- library: one group, a tickable row per opening ---------- */
+/* ---------- library: search, then a grid of opening cards ---------- */
+.add-rep-library-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-bottom: 0.875rem;
+}
+
+/* both / White / Black slider, as kings only */
+.add-rep-dialog .add-rep-side-filter {
+  margin-top: 0;
+}
+
+.add-rep-side-filter .control-tab-btn {
+  gap: 0.25rem;
+}
+
+.add-rep-side-filter svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* on phones the slider takes its own row, so the search box keeps its width */
+@media (max-width: 30rem) {
+  .add-rep-library-tools {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .add-rep-side-filter .control-tab-btn {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+.add-rep-search {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--c-gray-300);
+  border-radius: 0.375rem;
+  background: var(--add-rep-group-bg);
+  color: var(--c-gray-500);
+  cursor: text;
+  transition:
+    border-color 150ms,
+    box-shadow 150ms;
+}
+
+.add-rep-search:focus-within {
+  border-color: var(--c-brand-blue);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-brand-blue) 25%, transparent);
+}
+
+.add-rep-search svg {
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+}
+
+.add-rep-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.5rem 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--c-gray-900);
+}
+
+.add-rep-library-empty {
+  margin: 1.5rem 0;
+  font-size: 0.875rem;
+  text-align: center;
+  color: var(--c-gray-500);
+}
+
+/* three cards a row; two, then one, as the dialog narrows */
+.add-rep-premade-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* room for the plus hanging off each card's corner */
+  gap: 1.125rem 1rem;
+  margin: 0;
+  padding: 0.75rem 0 0;
+  list-style: none;
+}
+
+@media (max-width: 52rem) {
+  .add-rep-premade-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 30rem) {
+  .add-rep-premade-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.add-rep-premade-grid > li {
   display: flex;
 }
 
-.add-rep-color {
-  flex: 1;
-}
-
-/* The radio itself is hidden; the sibling span is the visible control and
-   picks up its selected look from :checked. */
-.add-rep-color input {
-  display: none;
-}
-
-.add-rep-color-label {
-  display: block;
-  padding: 0.75rem 0;
-  background: var(--c-gray-200);
-  color: var(--c-gray-800);
-  text-align: center;
-  font-size: 1.125rem;
-  font-weight: 500;
+/* One opening: king, name and count, then board, then author, with a plus
+   hung on the corner. The whole card toggles it; picked cards take a blue outline. */
+.add-rep-premade {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.75rem;
+  border: var(--border-w) solid var(--c-gray-300);
+  border-radius: 0.5rem;
+  background: var(--add-rep-group-bg);
+  text-align: left;
   cursor: pointer;
-  transition: background-color 150ms, color 150ms;
+  transition:
+    border-color 150ms,
+    background-color 150ms;
 }
 
-.add-rep-color:first-child .add-rep-color-label {
-  border-radius: 0.5rem 0 0 0.5rem;
+.add-rep-premade:hover {
+  border-color: var(--c-gray-400);
 }
 
-.add-rep-color:last-child .add-rep-color-label {
-  border-radius: 0 0.5rem 0.5rem 0;
+.add-rep-premade.is-picked {
+  border-color: var(--c-brand-blue);
 }
 
-/* The one fill in the app made of a neutral rather than an accent, so unlike
-   every other filled control this label does track --c-surface: the ramp step
-   under it flips with the theme, and the text has to flip back with it. */
-.add-rep-color input:checked + .add-rep-color-label {
-  background: var(--c-gray-700);
-  color: var(--c-surface);
+/* first line: king, name, move count */
+.add-rep-premade-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.375rem;
+}
+
+/* the king stands on the name's baseline; the glyph has a sliver of blank
+   either side, pulled back so its ink starts at the board's left edge */
+.add-rep-premade-head .chapter-side {
+  position: relative;
+  top: 0.0625rem;
+  padding-right: 0;
+  margin-left: -0.0625rem;
+}
+
+.add-rep-premade-head .add-rep-premade-name {
+  min-width: 0;
+}
+
+/* The start position, full width under the name. Pushed down the
+   card, so the boards line up across a row however long the names run; its preview eye sits centred on the board's top-right corner. */
+.add-rep-premade-board {
+  position: relative;
+  display: block;
+  margin-top: auto;
+  cursor: zoom-in;
+}
+
+.add-rep-premade-peek {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 3;
+  display: flex;
+  padding: 0.25rem;
+  border-radius: 50%;
+  background: var(--c-brand-blue);
+  color: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
+  transform: translate(50%, -50%);
+  opacity: 0;
+  transition: opacity 150ms;
+  pointer-events: none;
+}
+
+.add-rep-premade-peek svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+/* only there while the pointer is on the board and it's shuffling */
+.add-rep-premade-board.is-previewing .add-rep-premade-peek {
+  opacity: 1;
+}
+
+/* Round plus centred on the card's top-left corner; a solid blue tick when
+   picked. */
+.add-rep-premade-add {
+  position: absolute;
+  /* the middle of the border, not its inner edge */
+  top: calc(var(--border-w) / -2);
+  left: calc(var(--border-w) / -2);
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid var(--c-gray-300);
+  border-radius: 50%;
+  background: var(--add-rep-group-bg);
+  color: var(--c-gray-700);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
+  transition:
+    background-color 150ms,
+    border-color 150ms,
+    color 150ms;
+}
+
+.add-rep-premade:hover .add-rep-premade-add {
+  border-color: var(--c-gray-400);
+  color: var(--c-gray-900);
+}
+
+.add-rep-premade.is-picked .add-rep-premade-add {
+  border-color: var(--c-brand-blue);
+  background: var(--c-brand-blue);
+  color: var(--c-on-accent);
+}
+
+.add-rep-premade-add svg {
+  width: 1rem;
+  height: 1rem;
+  stroke-width: 2.5;
+}
+
+.add-rep-premade-name {
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--c-gray-900);
+}
+
+/* The author, along the card's foot in blue, the title as a solid badge.
+   Always one line; a name that still doesn't fit is cut with an ellipsis. */
+.add-rep-premade-authors {
+  display: flex;
+  align-items: center;
+  gap: 0.3125rem;
+  min-width: 0;
+  height: 1.125rem;
+  white-space: nowrap;
+}
+
+.add-rep-premade-amp {
+  font-size: 0.75rem;
+  color: var(--c-gray-500);
+}
+
+.add-rep-premade-author {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--c-brand-blue);
+}
+
+.add-rep-premade-author-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.add-rep-premade-title {
+  flex-shrink: 0;
+  padding: 0.0625rem 0.3125rem;
+  border-radius: 0.1875rem;
+  background: var(--c-brand-blue);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.3;
+  color: var(--c-on-accent);
 }
 
 /* ---------- signed-out notice ---------- */
+/* first thing in the body, above the tabs */
 .add-rep-signed-out {
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
-  margin-bottom: 0.5rem;
+  margin-bottom: 1rem;
   padding: 0.75rem 1rem;
-  border: 1px solid var(--c-warn-line);
+  border: 1px solid var(--c-info-line);
   border-radius: 0.5rem;
-  background: var(--c-warn-bg);
+  background: var(--c-info-bg);
 }
 
 .add-rep-signed-out svg {
@@ -200,147 +510,72 @@
   width: 1.25rem;
   height: 1.25rem;
   margin-top: 0.125rem;
-  color: var(--c-warn-icon);
+  color: var(--c-info-accent);
 }
 
 .add-rep-signed-out p {
   font-size: 0.875rem;
   line-height: 1.375;
-  color: var(--c-warn-fg);
+  color: var(--c-info-fg);
 }
 
 .add-rep-signed-out button {
   font-weight: 600;
-  color: var(--c-warn-fg);
+  color: var(--c-info-accent);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
 .add-rep-signed-out button:hover {
-  color: var(--c-warn-fg-strong);
+  color: var(--c-accent-strong);
 }
 
-/* ---------- submit ---------- */
-.add-rep-submit {
+/* ---------- footer ---------- */
+.add-rep-footer {
+  flex-shrink: 0;
+  padding: 0.5rem 1.5rem 1.5rem;
+  background: var(--add-rep-bg);
+}
+
+/* As Settings' Save: gray while there's nothing to add yet, the app's blue
+   once there is. */
+.add-rep-primary-btn {
   width: 100%;
-  padding: 0.5rem 1rem;
-  border-radius: 0.25rem;
+  padding: 0.625rem 1rem;
+  border: none;
+  border-radius: 0.5rem;
+  background: var(--c-recessed);
+  color: var(--c-gray-700);
+  font-family: inherit;
+  font-size: 1rem;
+  transition:
+    background 150ms,
+    color 150ms;
+}
+
+.add-rep-primary-btn:disabled {
+  cursor: not-allowed;
+}
+
+.add-rep-primary-btn.is-ready {
   background: var(--c-brand-blue);
   color: var(--c-on-accent);
-  font-size: 1.125rem;
-  font-weight: 700;
-  transition: filter 150ms, background-color 150ms;
+  cursor: pointer;
 }
 
-.add-rep-submit:hover:not(:disabled) {
-  filter: brightness(1.1);
+.add-rep-primary-btn.is-ready:hover:not(:disabled) {
+  background: var(--c-accent-strong);
 }
 
-.add-rep-submit:disabled {
-  background: var(--c-gray-300);
-  color: var(--c-gray-500);
-  cursor: not-allowed;
-}
-
-/* ---------- JSON tab ---------- */
-.add-rep-json-intro {
-  margin-bottom: 1rem;
-  font-size: 0.875rem;
+/* ---------- file notes ---------- */
+.add-rep-hint {
+  margin: 0.375rem 0 0;
+  font-size: 0.8125rem;
   color: var(--c-gray-500);
 }
 
-.add-rep-json-status {
-  margin-top: 0.75rem;
-}
-
-.add-rep-json-loaded {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--c-success-line);
-  border-radius: 0.375rem;
-  background: var(--c-success-bg);
-  font-size: 0.875rem;
-  color: var(--c-success-fg);
-}
-
-.add-rep-json-loaded svg {
-  width: 1rem;
-  height: 1rem;
-}
-
-.add-rep-json-loaded strong {
-  font-weight: 500;
-}
-
-.add-rep-json-filename {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  /* a shade quieter than the "loaded" label it sits beside */
-  color: var(--c-success-fg);
-  opacity: 0.8;
-}
-
-.add-rep-json-idle {
-  font-size: 0.875rem;
-  color: var(--c-gray-500);
-}
-
-.add-rep-json-error {
-  margin-bottom: 0.75rem;
-  font-size: 0.875rem;
+.add-rep-file-error {
+  margin: 0.375rem 0 0;
+  font-size: 0.8125rem;
   color: var(--c-red-600);
-}
-
-.add-rep-json-actions {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.add-rep-clear-btn {
-  flex: 1;
-  padding: 0.5rem 1rem;
-  border: 1px solid var(--c-gray-300);
-  border-radius: 0.25rem;
-  color: var(--c-gray-700);
-  font-weight: 600;
-}
-
-.add-rep-clear-btn:hover {
-  background: var(--c-gray-50);
-}
-
-.add-rep-import-btn {
-  flex: 1;
-  padding: 0.5rem 1rem;
-  border-radius: 0.25rem;
-  background: var(--c-green-600);
-  color: var(--c-on-accent);
-  font-size: 1.125rem;
-  font-weight: 700;
-  transition: background-color 150ms;
-}
-
-.add-rep-import-btn:hover:not(:disabled) {
-  background: var(--c-green-700);
-}
-
-.add-rep-import-btn:disabled {
-  background: var(--c-gray-300);
-  color: var(--c-gray-500);
-  cursor: not-allowed;
-}
-
-.add-rep-import-btn > span {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-}
-
-.add-rep-import-btn svg {
-  width: 1.25rem;
-  height: 1.25rem;
 }

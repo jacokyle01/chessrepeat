@@ -9,7 +9,8 @@
   flex-direction: column;
   min-height: 0;
   border: var(--border-w) solid var(--c-line);
-  border-radius: 0.5rem;
+  /* rounded on top only: the bottom edge stays square */
+  border-radius: 0.5rem 0.5rem 0 0;
   background: var(--c-surface);
 }
 
@@ -37,6 +38,10 @@
    icon treatment the other .panel-action buttons get. Doubled class beats
    .panel-action, which layout.css defines later in the cascade. */
 .panel-action.repertoire-add-btn {
+  position: relative;
+  /* the beckoning line is this button's own blue, so it runs just outside it */
+  --beckon-out: 3px;
+  --beckon-radius: 0.5625rem;
   padding: 0.375rem 0.625rem;
   background: var(--c-brand-blue);
   color: var(--c-on-accent);
@@ -46,14 +51,6 @@
 .panel-action.repertoire-add-btn:hover:not(:disabled) {
   background: var(--c-accent-strong);
   color: var(--c-on-accent);
-}
-
-/* Nothing imported yet — ring the add button so the empty state has an
-   obvious next step. */
-.repertoire-add-btn.is-empty {
-  box-shadow:
-    0 0 0 2px var(--c-surface),
-    0 0 0 6px rgb(250 204 21 / 0.5);
 }
 
 .repertoire-sync {
@@ -73,18 +70,25 @@
 }
 
 /* ---------- scrolling chapter list ---------- */
-/* .repertoire-scroll (in style.css) supplies the scrollbar treatment. */
+/* The global ::-webkit-scrollbar rules in style.css style the scrollbar. No
+   right padding: the rows (and the selected row's fill) run to the card's
+   edge, or to the scrollbar when there is one. */
 .repertoire-list {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding-right: 0.25rem;
-  padding-bottom: 0.5rem;
 }
 
 /* Square and unframed — the rows run edge to edge inside the card, with only
    the hairlines between them separating one from the next. */
+/* One grid for every row, so the columns line up down the list: index,
+   king, name (as wide as the longest name, ellipsizing when the panel is
+   narrow), progress bar, move count, and the row's buttons at the far end.
+   Each row and its .chapter are subgrids spanning all of it. */
 .repertoire-group {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, max-content) auto auto 1fr;
+  column-gap: 0.5rem;
   margin: 0;
   background: var(--c-surface);
 }
@@ -98,38 +102,53 @@
 /* Hairline rules separate the rows. Deliberately a third of --border-w (the
    2px frame around the cards): these divide items *inside* one surface, so
    they have to read as lighter than anything that outlines a surface. */
-.chapter-row,
-.chapter-actions {
+.chapter-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
   border-bottom: 1px solid var(--c-hairline);
 }
 
-/* The rows are the group's direct children (ChapterRow renders a fragment),
-   so this is the last row in a colour — its bottom edge is the group's, which
+/* The rows are the group's direct children, so this is the last row — its bottom edge is the group's, which
    doesn't need a second line. */
 .repertoire-group > :last-child {
   border-bottom: none;
 }
 
-/* Selection is a gray band running the row's full width — square, like every
-   row. Hover sits a step lighter so the two never read as the same state. */
+/* Selection is a blue-tinted band running the row's full width — square, like
+   every row — with a solid blue edge at its start. Hover is gray, so the two
+   never read as the same state. */
 .chapter-row.is-selected {
-  background: var(--c-gray-100);
+  background: color-mix(in srgb, var(--c-brand-blue) 16%, var(--c-surface));
+  box-shadow: inset 4px 0 0 var(--c-brand-blue);
 }
 
-/* Everything in a row is centered on one axis — index, name, count pill, the
-   two badges and the chevron. The padding is symmetric so the row itself sits
-   centered in the card, with the same air on each side. */
+/* Everything in a row is centered on one axis — index, king, name, move
+   count on the left; progress bar and settings gear at the far end. Padding
+   is kept tight so the rows stay compact. */
 .chapter {
-  display: flex;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
   align-items: center;
-  padding: 0.25rem 0.5rem;
+  padding: 0.125rem 0.5rem 0.125rem 0.75rem;
   cursor: pointer;
+}
+
+/* the grid's column gap does the spacing the king's padding used to */
+.chapter > .chapter-side {
+  padding-right: 0;
 }
 
 /* Darker than the selected row's fill: hover is momentary and under the
    pointer, so it can be the stronger of the two without shouting. */
 .chapter:hover {
   background: var(--c-gray-200);
+}
+
+/* the selected row keeps its own color under the pointer, a shade deeper */
+.chapter-row.is-selected .chapter:hover {
+  background: color-mix(in srgb, var(--c-brand-blue) 10%, transparent);
 }
 
 /* The side the chapter is trained as, between the row number and the name:
@@ -148,37 +167,43 @@
   height: 0.875rem;
 }
 
+/* Centered by their boxes, the king stands lower than the text beside it. A
+   pixel each way puts its base and the number and name on one line. */
+.chapter > .chapter-side {
+  transform: translateY(-1px);
+}
+
+.chapter > .chapter-index,
+.chapter > .chapter-name {
+  position: relative;
+  top: 1px;
+}
+
 /* Row number — same type as the chapter name it precedes, in a fixed column
    so the name starts at the same x whether the number is one digit or two.
-   Right-aligned, so the digits themselves line up as a column too. */
+   Left-aligned so it starts flush with the row. */
 .chapter-index {
   flex-shrink: 0;
-  min-width: 1.75rem;
-  padding-right: 0.5rem;
-  text-align: right;
+  /* just wide enough for two tabular digits, so names still line up past 9 */
+  min-width: 1.125rem;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
   font-size: 0.875rem;
-  font-weight: 300;
+  font-weight: 700;
   line-height: 1;
   color: var(--c-gray-900);
 }
 
-.chapter-title {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  align-items: center;
-  gap: 0.5rem;
-  white-space: nowrap;
-  font-size: 1rem;
-  font-weight: 300;
-}
-
 .chapter-name {
+  min-width: 0;
+  margin: 0;
+  font-weight: 400;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.875rem;
-  line-height: 1;
+  /* room for descenders, which the overflow would otherwise clip */
+  line-height: 1.3;
   color: var(--c-gray-700);
 }
 
@@ -187,47 +212,118 @@
   color: var(--c-gray-900);
 }
 
-/* the chapter's move count — a small grey pill so it reads as metadata
-   attached to the name rather than part of it */
-.chapter-size {
+/* Move total, after the progress bar, on a small gray chip: quiet, since
+   it's context rather than work. */
+.chapter-move-count {
   flex-shrink: 0;
-  /* no leading of its own, and even padding: the digits sit centered in the
-     capsule, which is itself centered against the name */
-  padding: 0.125rem 0.375rem;
-  border-radius: 9999px;
-  background: var(--c-gray-200);
-  font-family: var(--font-roboto);
+  justify-self: start;
+  padding: 0.1875rem 0.375rem;
+  border-radius: 0.25rem;
+  background: var(--c-gray-100);
   font-size: 0.6875rem;
-  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   line-height: 1;
+  white-space: nowrap;
   color: var(--c-gray-600);
 }
 
-/* due/unseen count badges — bare numbers, tightly packed. Which is which is
-   carried by the fill color alone. */
-.chapter-count {
-  flex-shrink: 0;
+/* the selected and hovered rows are filled already, so the chip steps darker */
+.chapter-row.is-selected .chapter-move-count,
+.chapter:hover .chapter-move-count {
+  background: var(--c-gray-300);
+  color: var(--c-gray-800);
+}
+
+/* Side / name / move count, then the progress bar right after them, all
+   on one bottom line. */
+.chapter-label,
+.chapter-progress {
   display: flex;
-  align-items: center;
-  margin-right: 0.25rem;
-  padding: 0 0.375rem;
-  gap: 0.0625rem;
-  border-radius: 9999px;
-  font-family: var(--font-roboto);
-  font-size: 0.75rem;
-  font-weight: 500;
+  align-items: flex-end;
 }
 
-/* Light blue = still to learn, blue = due for recall — the same two fills the
-   progress bar above the board uses, at full strength rather than tinted. */
-.chapter-count-unseen {
-  background: var(--c-brand-blue-light);
-  color: var(--c-on-accent);
+/* The label gives way first, so a long name ellipsizes inside it. Name and
+   move count share a text baseline despite their different sizes. */
+.chapter-label {
+  min-width: 0;
+  gap: 0.5rem;
+  align-items: baseline;
 }
 
-.chapter-count-due {
+/* the king has no baseline of its own; sit it on the text's bottom */
+.chapter-label .chapter-side {
+  align-self: flex-end;
+}
+
+/* Its own column, right after the name. The negative margins pull the
+   hover padding back so the bar itself sits a normal gap from the name and
+   the move count. */
+.chapter-progress {
+  flex-shrink: 0;
+  /* room around the bar for the hover fill */
+  padding: 0.1875rem;
+  margin: 0 -0.1875rem;
+  border-radius: 0.375rem;
+  cursor: default;
+  transition: background 150ms;
+}
+
+/* The row itself goes gray-200 on hover, so the chart and the gear step a
+   shade darker to show they're their own targets. */
+.chapter-progress:hover,
+.chapter-menu-btn:hover {
+  background: var(--c-gray-300);
+}
+
+/* The training line on hover over the chart, beside it. Card chrome and
+   contents come from ProgressBreakdown. */
+.chapter-progress-tooltip {
+  position: fixed;
+  left: var(--anchor-x);
+  top: var(--anchor-y);
+  z-index: 50;
+}
+
+.chapter-progress-tooltip.is-left {
+  transform: translate(calc(-100% - 0.5rem), -50%);
+}
+
+.chapter-progress-tooltip.is-right {
+  transform: translate(0.5rem, -50%);
+}
+
+/* the share that's not due, as a blue fill in a faint rectangle */
+.chapter-bar {
+  display: block;
+  width: 2.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--c-gray-200);
+  transition: background 150ms;
+}
+
+.chapter-bar-fill {
+  display: block;
+  height: 100%;
   background: var(--c-brand-blue);
-  color: var(--c-on-accent);
+}
+
+/* The hovered row is itself gray-200, which would swallow the track, so the
+   track steps darker to stay visible against it. */
+.chapter:hover .chapter-bar {
+  background: var(--c-gray-300);
+}
+
+/* and again under the chart's own gray-300 hover fill */
+.chapter .chapter-progress:hover .chapter-bar {
+  background: var(--c-gray-400);
+}
+
+/* The selected row's fill would wash the track out too, so it sits
+   a step darker there as well. */
+.chapter-row.is-selected .chapter-bar {
+  background: var(--c-gray-300);
 }
 
 .chapter-btn-label {
@@ -245,187 +341,108 @@
   }
 }
 
-/* Disclosure chevron at the end of the row; click opens the chapter's actions
-   row beneath it. Kept faint until pointed at so it reads as an affordance,
-   not a control. */
+/* Settings gear at the end of the row; opens the chapter's rename / delete
+   modal. Kept faint until pointed at so it reads as an affordance, not a
+   control. */
 .chapter-menu {
-  flex-shrink: 0;
-  margin-left: auto;
+  justify-self: end;
   display: flex;
 }
 
 .chapter-menu-btn {
   display: flex;
-  padding: 0.25rem;
+  padding: 0.1875rem;
   border-radius: 0.375rem;
   color: var(--c-gray-400);
   transition:
     color 150ms,
-    background 150ms,
-    transform 150ms;
+    background 150ms;
 }
 
-.chapter-menu-btn:hover {
+.chapter-row.is-selected .chapter-menu-btn {
+  color: var(--c-gray-600);
+}
+
+.chapter-menu-btn:hover,
+.chapter-row.is-selected .chapter-menu-btn:hover {
   color: var(--c-gray-800);
-  background: var(--c-recessed);
 }
 
-/* Open: the chevron turns to point down at the row it opened, and stays lit so
-   it's obvious which chapter the actions below belong to. */
-.chapter-menu-btn.is-open {
-  color: var(--c-gray-900);
-  background: var(--c-gray-200);
-  transform: rotate(90deg);
-}
-
-/* ---------- the chapter's actions row ----------
-   Opened by the chevron, this is a real row in the list rather than a layer
-   over it: nothing is overlaid, and the bottom chapters can't have their menu
-   clipped by the list's scroll container. Its contents start at the same left
-   edge as the chapters above. */
-.chapter-actions {
+/* ---------- phones: current-chapter bar + picker modal ----------
+   Below the two-column layout the panel shrinks to one bar naming the
+   selected chapter (see Repertoire in Repertoire.tsx), with a pop-out button
+   (in the header icon's place) to open the full panel as a modal and a
+   button to add to the repertoire. */
+.repertoire-current {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: 0.625rem;
+  width: 100%;
+  padding: 0.625rem 0.75rem;
+  border: var(--border-w) solid var(--c-line);
+  border-radius: 0.5rem;
+  background: var(--c-surface);
+}
+
+.repertoire-current .panel-action {
+  flex-shrink: 0;
+  gap: 0.25rem;
   padding: 0.375rem 0.5rem;
-  /* the blue edge ties the row to the chapter it belongs to and marks where
-     the list's own rows resume below it */
-  border-left: 3px solid var(--c-brand-blue);
-  background: var(--c-gray-50);
 }
 
-/* Solid buttons, not bare menu items — this is a row in the list, so the two
-   actions have to look like things you press. Each is filled with the color it
-   would otherwise only have lettered in. */
-.chapter-action-btn {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.25rem 0.625rem;
-  border-radius: 0.375rem;
-  background: var(--c-brand-blue);
-  font-size: 0.8125rem;
-  font-weight: 400;
-  color: var(--c-on-accent);
-  transition:
-    background 150ms,
-    filter 150ms;
-}
-
-.chapter-action-btn:hover {
-  filter: brightness(1.1);
-}
-
-.chapter-action-btn.is-danger {
-  background: var(--c-red-600);
-}
-
-/* ---------- inline rename / delete ----------
-   Both actions swap the row's contents rather than opening a dialog, so they
-   take the full width the row already has. */
-.chapter-action-panel {
+.repertoire-current-text {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
+  gap: 0.25rem;
 }
 
-.chapter-action-rename {
+.repertoire-current-name {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
-}
-
-.chapter-action-rename input {
-  flex: 1;
+  gap: 0.5rem;
   min-width: 0;
-  padding: 0.25rem 0.375rem;
-  border: 1px solid var(--c-gray-300);
-  border-radius: 0.375rem;
-  font-size: 0.8125rem;
-  color: var(--c-gray-800);
 }
 
-.chapter-action-rename input:focus {
-  outline: none;
-  border-color: var(--c-brand-blue);
+/* inside the label its gap does the spacing */
+.chapter-label .chapter-side {
+  padding-right: 0;
 }
 
-/* Fixed square so a long name in the flexible input can never squeeze the
-   button down to nothing, and an explicitly sized icon so the check doesn't
-   depend on the size prop surviving the svg reset. */
-.chapter-action-confirm {
-  flex: 0 0 auto;
-  width: 1.75rem;
-  height: 1.75rem;
-  display: flex;
+/* King, name and move count all centered on the bar's axis, rather than
+   sharing a baseline the way the list rows do. */
+.repertoire-current-name .chapter-label {
   align-items: center;
-  justify-content: center;
-  border-radius: 0.375rem;
-  background: var(--c-brand-blue);
-  color: var(--c-on-accent);
-  transition: all 150ms;
 }
 
-.chapter-action-confirm svg {
-  width: 1rem;
-  height: 1rem;
+.repertoire-current-name .chapter-label .chapter-side {
+  align-self: center;
 }
 
-.chapter-action-confirm:hover:not(:disabled) {
-  filter: brightness(1.1);
+.repertoire-current-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--c-gray-900);
 }
 
-/* Nothing to save yet. Dimmed rather than greyed out — grey-on-grey made the
-   check read as missing instead of inactive. */
-.chapter-action-confirm:disabled {
-  background: rgb(59 130 246 / 0.15);
-  color: var(--c-brand-blue);
-  opacity: 0.7;
-  cursor: not-allowed;
-}
-
-.chapter-action-error {
-  font-size: 0.75rem;
-  color: var(--c-red-600);
-}
-
-.chapter-action-warning {
-  font-size: 0.8125rem;
-  line-height: 1.3;
-  color: var(--c-gray-700);
-}
-
-.chapter-action-confirm-row {
+/* The full panel in a modal. The scrim (modals.css) centres it and keeps it
+   clear of the screen edges; the card is capped to that, so the chapter list
+   scrolls inside it rather than the page. */
+.repertoire-picker {
   display: flex;
-  gap: 0.375rem;
+  flex-direction: column;
+  width: 100%;
+  max-width: 28rem;
+  max-height: 100%;
 }
 
-.chapter-action-confirm-yes,
-.chapter-action-confirm-no {
-  flex: 1;
-  padding: 0.3125rem 0.5rem;
-  border-radius: 0.375rem;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  transition: all 150ms;
-}
-
-.chapter-action-confirm-yes {
-  background: var(--c-red-600);
-  color: var(--c-on-accent);
-}
-
-.chapter-action-confirm-yes:hover {
-  background: var(--c-red-700);
-}
-
-.chapter-action-confirm-no {
-  border: 1px solid var(--c-gray-300);
-  color: var(--c-gray-600);
-}
-
-.chapter-action-confirm-no:hover {
-  background: var(--c-recessed);
+.repertoire-card.is-picker {
+  max-height: calc(100dvh - 6rem);
+  /* floating in a modal, so fully rounded like the other dialogs */
+  border-radius: 0.5rem;
 }

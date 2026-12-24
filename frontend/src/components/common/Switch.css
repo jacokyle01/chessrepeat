@@ -10,8 +10,9 @@
   transition: background-color 150ms;
 }
 
+/* the app's blue, same as the selected Breadth / Depth segment */
 .switch.is-on {
-  background: var(--c-emerald-500);
+  background: var(--c-brand-blue);
 }
 
 .switch-knob {

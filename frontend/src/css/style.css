@@ -1,31 +1,3 @@
-/* Attention pulse. The ring color comes from --ring-pulse on the element
-   itself, so each caller matches it to its own fill; the dark default is the
-   fallback for anything that doesn't set one. --ring-pulse-out is where that
-   ring fades to: leave it and the ring fades through transparent *black*,
-   which greys the color out on the way; set it to the same hue at zero alpha
-   and the ring keeps its color the whole way. */
-@keyframes ring-pulse {
-  0% {
-    box-shadow: 0 0 0 0 var(--ring-pulse, rgb(17 24 39 / 0.5));
-    transform: scale(1);
-  }
-  /* A ring that only ever grows-and-fades is invisible at both ends and faint
-     in between — it peaked around 17% alpha. Snapping out to a solid ring
-     first gives the eye something to catch before the fade starts. */
-  18% {
-    box-shadow: 0 0 0 4px var(--ring-pulse, rgb(17 24 39 / 0.5));
-    transform: scale(1.06);
-  }
-  70% {
-    box-shadow: 0 0 0 15px var(--ring-pulse-out, transparent);
-    transform: scale(1);
-  }
-  100% {
-    box-shadow: 0 0 0 0 var(--ring-pulse-out, transparent);
-    transform: scale(1);
-  }
-}
-
 /*
  * Chessground base css properties.
  *
@@ -287,36 +259,6 @@ cg-board piece.fading {
 /* a lone sideline needs no trunk to hang its siblings from */
 .lines.single {
   border-inline-start: none;
-}
-
-/* ---------- info glyph ----------
-   The "learn more" marker next to a panel or dialog title: a typed 'i' in a
-   circle, drawn rather than pulled from an icon set. Border and letter both
-   take currentColor, so each place it's used sets one color on the link and
-   the whole mark follows; sized in `em` for the same reason — it scales with
-   whatever type it sits beside. */
-.info-glyph {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  /* roomier than the letter needs: the circle has to clear both the border and
-     the 'i' at this size */
-  width: 1.6em;
-  height: 1.6em;
-  /* same weight as every other frame in the app (--border-w), in px so it
-     doesn't thin out at this small a font-size */
-  border: 2px solid currentColor;
-  border-radius: 50%;
-  font-family: var(--font-sans);
-  font-size: 0.5625rem;
-  font-weight: 700;
-  /* the box does the vertical centering; a line box of its own would fight it */
-  line-height: 1;
-  /* 'i' has no descender, so its ink sits high in a line box that reserves
-     room for one. With border-box sizing this padding shifts the letter down
-     by half its value — just enough to drop the ink onto the circle's center. */
-  padding-top: 0.05em;
-  user-select: none;
 }
 
 /* ---------- scrollbars ----------

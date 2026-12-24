@@ -1,4 +1,4 @@
-/* Edit / Learn / Recall as a segmented control under the board card.
+/* Study / Edit as a segmented control under the board card.
    The track, the pill geometry and the sliding chip come from
    .control-tab / .control-tab-btn / .control-tab-chip in layout.css, which
    also scales the type and padding with the board via container queries.
@@ -22,7 +22,7 @@
 /* Hover only applies to a pill that isn't already the selected mode — the
    active pill sits on the chip and stays put. Hover is text-only: a
    background would fight the recessed track. */
-.training-btn:not(.is-active):not(.is-prompted):hover {
+.training-btn:not(.is-active):hover {
   color: var(--c-gray-800);
 }
 
@@ -30,17 +30,30 @@
   color: var(--c-gray-900);
 }
 
-/* First-run nudge: when the seeded example chapter is selected but no mode is
-   active yet, Learn pulses so it reads as the obvious next step. The chip is
-   hidden in this state, so the pill carries its own fill — the app's blue,
-   with the ring set to match it. */
-.training-btn-learn.is-prompted {
-  /* Near-opaque at the start of the cycle: the ring sits on the pale recessed
-     track, where a half-alpha blue barely registered. */
-  --ring-pulse: rgb(59 130 246 / 0.85);
-  --ring-pulse-out: rgb(59 130 246 / 0); /* fade out in blue, not toward black */
-  background: var(--c-brand-blue);
-  border-color: var(--c-brand-blue);
-  color: var(--c-on-accent);
-  animation: ring-pulse 1.5s ease-out infinite;
+/* Phones: the modes keep their labels, and share the row with the move
+   arrows and the settings pill. */
+@media (max-width: 767.98px) {
+  /* The modes take whatever the row has left after the arrows and the
+     settings pill, split evenly, so the icon-only buttons are wide targets
+     instead of tight squares. With the group stretching, the row's
+     space-between no longer spaces its pills, so the gap does. */
+  .area-controls {
+    gap: 0.375rem;
+  }
+
+  .controls-group,
+  .training-controls-wrap {
+    flex: 1;
+    min-width: 0;
+  }
+
+  #training-controls {
+    display: flex;
+    flex: 1;
+  }
+
+  #training-controls .training-btn {
+    flex: 1;
+    justify-content: center;
+  }
 }

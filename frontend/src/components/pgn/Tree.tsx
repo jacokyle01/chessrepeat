@@ -39,18 +39,29 @@ export interface Ctx {
   currentPath: string | undefined;
   /** children to draw: all of them in edit mode, only the trained line otherwise */
   visibleChildren: (node: TrainableNode) => TrainableNode[];
+  /** the move Study is showing past the current position, if there is one: the
+      answer after a miss, a new move that's still to be played, or a question
+      mark standing in for the move being asked */
+  target: { path: string; kind: 'answer' | 'upcoming' | 'asked' } | null;
+  /** paths of the long comments opened up in full */
+  expandedComments: Set<string>;
+  toggleComment: (path: string) => void;
 }
 
 //TODO right clicking these should provide more training info
 //TODO disable line option
 //TODO mark line as seen option
 import {
+  BookOpenCheckIcon,
   Trash2,
   PencilIcon,
   ChevronsRightLeftIcon,
   EllipsisIcon,
 } from 'lucide-react';
 import type { TrainingData } from '../../types/training';
+import { commentText } from '../../util/comment';
+import { useHotkeys } from '../../hooks/useHotkeys';
+import San from '../common/San';
 
 type CommentEditContextValue = {
   editingPath: string | null;
@@ -222,7 +233,7 @@ function RenderComment({
   path: string;
   maxLength: number;
 }) {
-  const [expanded, setExpanded] = useState(false); //TODO can we do this with a class instead? OPTIMIZATION
+  const expanded = ctx.expandedComments.has(path);
   const selectedPath = useTrainerStore((s) => s.selectedPath);
   const { showMenu } = useAppContextMenu();
   const items = useCommentContextMenuItems(path);
@@ -234,8 +245,8 @@ function RenderComment({
 
   return (
     <span
-      className={`comment ${isCommentOfActiveMove ? 'is-current' : ''}`}
-      onContextMenu={(e) => showMenu(e, items, path, '')}
+      className={`comment ${isCommentOfActiveMove ? 'is-current' : ''} ${path === ctx.target?.path ? `is-target is-${ctx.target.kind}` : ''}`}
+      onContextMenu={path === ctx.target?.path ? undefined : (e) => showMenu(e, items, path, '')}
     >
       {displayText}
       {isTruncated && (
@@ -243,7 +254,7 @@ function RenderComment({
           className="comment-expand"
           onClick={(e) => {
             e.stopPropagation();
-            setExpanded(!expanded);
+            ctx.toggleComment(path);
           }}
         >
           {expanded ? <ChevronsRightLeftIcon /> : <EllipsisIcon />}
@@ -254,20 +265,28 @@ function RenderComment({
 }
 
 export function RenderInlineCommentsOf({ ctx, node, path }: { ctx: Ctx; node: TrainableNode; path: string }) {
-  if (!ctx.showComments || !node.data.comment) return null;
+  const text = commentText(node.data.comment);
+  if (!ctx.showComments || !text) return null;
 
   return (
-    <RenderComment comment={node.data.comment} ctx={ctx} path={path} maxLength={MAX_LEN_INLINE_COMMENT} />
+    <RenderComment comment={text} ctx={ctx} path={path} maxLength={MAX_LEN_INLINE_COMMENT} />
   );
 }
 
 export function RenderMainlineCommentsOf({ ctx, node, path }: { ctx: Ctx; node: TrainableNode; path: string }) {
-  if (!ctx.showComments || !node.data.comment) return null;
+  const text = mainlineComment(ctx, node, path);
+  if (!text) return null;
 
   return (
-    <RenderComment comment={node.data.comment} ctx={ctx} path={path} maxLength={MAX_LEN_MAINLINE_COMMENT} />
+    <RenderComment comment={text} ctx={ctx} path={path} maxLength={MAX_LEN_MAINLINE_COMMENT} />
   );
 }
+
+/** the comment under a mainline move; the asked move's would give it away */
+const mainlineComment = (ctx: Ctx, node: TrainableNode, path: string): string =>
+  !ctx.showComments || (ctx.target?.kind === 'asked' && path === ctx.target.path)
+    ? ''
+    : commentText(node.data.comment);
 
 // END COMMENTS
 
@@ -286,13 +305,14 @@ function EmptyMove() {
   return <div className="move empty">...</div>;
 }
 
-function MoveNode({ node, args }: { node: TrainableNode; args: Args }) {
+function MoveNode({ ctx, node, args }: { ctx: Ctx; node: TrainableNode; args: Args }) {
   const { showMenu, contextSelectedPath } = useAppContextMenu();
   const selectedPath = useTrainerStore((s) => s.selectedPath);
   const { isMainline, parentNode, parenthetical } = args;
 
   const path = args.parentPath + node.data.id;
   const items = useMoveContextMenuItems(path, node.data);
+  const isTarget = path === ctx.target?.path;
 
   // Mainline moves get their number from the gutter cell; sideline moves carry
   // it inline — always for white, and for black whenever the move opens a
@@ -306,6 +326,7 @@ function MoveNode({ node, args }: { node: TrainableNode; args: Args }) {
     'move',
     isMainline ? '' : 'variation',
     path === selectedPath ? 'active' : '',
+    isTarget ? `is-target is-${ctx.target.kind}` : '',
     path === contextSelectedPath ? 'is-context-selected' : '',
   ]
     .filter(Boolean)
@@ -314,17 +335,31 @@ function MoveNode({ node, args }: { node: TrainableNode; args: Args }) {
   const content = (
     <>
       {withIndex && <span className="index">{renderIndex(node.data.ply, true)}</span>}
-      {node.data.san}
+      {isTarget && ctx.target.kind === 'asked' ? (
+        <span role="img" aria-label="Move to recall">
+          ?
+        </span>
+      ) : (
+        <San san={node.data.san} />
+      )}
+      {isTarget && ctx.target.kind === 'answer' && (
+        <BookOpenCheckIcon className="move-target-icon" aria-label="Correct move" />
+      )}
     </>
   );
-  const onContextMenu = (e: React.MouseEvent) => showMenu(e, items, path, node.data.san);
+  // The target move is only shown, not visited: no path to click through to and
+  // no menu.
+  const dataPath = isTarget ? undefined : path;
+  const onContextMenu = isTarget
+    ? undefined
+    : (e: React.MouseEvent) => showMenu(e, items, path, node.data.san);
 
   return isMainline ? (
-    <div data-path={path} className={classes} onContextMenu={onContextMenu}>
+    <div data-path={dataPath} className={classes} onContextMenu={onContextMenu}>
       {content}
     </div>
   ) : (
-    <span data-path={path} className={classes} onContextMenu={onContextMenu}>
+    <span data-path={dataPath} className={classes} onContextMenu={onContextMenu}>
       {content}
     </span>
   );
@@ -383,7 +418,7 @@ function SidelineNodes({ ctx, nodes, args }: { ctx: Ctx; nodes: TrainableNode[];
 
   return (
     <>
-      <MoveNode node={child} args={args} />
+      <MoveNode ctx={ctx} node={child} args={args} />
       <RenderInlineCommentsOf ctx={ctx} node={child} path={path} />
       {args.parenthetical && siblingLines}
       {children.length < 2 || childArgs.parenthetical ? (
@@ -409,12 +444,12 @@ function ColumnNodes({ ctx, nodes, args }: { ctx: Ctx; nodes: TrainableNode[]; a
   const children = ctx.visibleChildren(child);
   // With comments hidden a commented move no longer breaks the mainline row,
   // so the empty cells and re-opened index around the interrupt go away too.
-  const interrupted = siblings.length > 0 || (ctx.showComments && !!child.data.comment);
+  const interrupted = siblings.length > 0 || !!mainlineComment(ctx, child, childPath);
 
   return (
     <>
       {isWhite && <IndexCell ply={child.data.ply} />}
-      <MoveNode node={child} args={args} />
+      <MoveNode ctx={ctx} node={child} args={args} />
       {interrupted && (
         <>
           {isWhite && <EmptyMove />}
@@ -476,7 +511,7 @@ function ChildMoveButtons() {
             className="tree-child-move"
             onClick={() => jump(selectedPath + child.data.id)}
           >
-            {renderIndex(child.data.ply, true)} {child.data.san}
+            {renderIndex(child.data.ply, true)} <San san={child.data.san} />
           </button>
         ))}
       </div>
@@ -485,13 +520,23 @@ function ChildMoveButtons() {
 }
 
 //TODO function should be part of state
-export default function PgnTree({ setActiveMoveId, showComments = true }) {
+export default function PgnTree({
+  setActiveMoveId,
+  showComments = true,
+  onCommentResize,
+}: {
+  setActiveMoveId: (id: any) => void;
+  showComments?: boolean;
+  /** the shortcut opened or closed the current comment */
+  onCommentResize?: () => void;
+}) {
   const jump = useTrainerStore((s) => s.jump);
   const selectedPath = useTrainerStore((s) => s.selectedPath);
   const trainingMethod = useTrainerStore((s) => s.trainingMethod);
   const repertoire = useTrainerStore((s) => s.repertoire);
   const selectedChapterId = useTrainerStore((s) => s.selectedChapterId);
   const trainableContext = useTrainerStore((s) => s.trainableContext);
+  const userTip = useTrainerStore((s) => s.userTip);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [editingPath, setEditingPath] = useState<string | null>(null);
 
@@ -538,14 +583,61 @@ export default function PgnTree({ setActiveMoveId, showComments = true }) {
     }
   };
 
+  // A new move is shown before it's played, and a miss gives the answer away.
+  // While a move is being asked, a question mark holds its place.
+  const targetKind = (
+    { fail: 'answer', learn: 'upcoming', recall: 'asked', alternate: 'asked' } as const
+  )[userTip as string];
+  const target: Ctx['target'] =
+    trainingMethod === 'study' && targetKind && trainableContext?.targetMove
+      ? { path: trainableContext.startingPath + trainableContext.targetMove.data.id, kind: targetKind }
+      : null;
+
   const chapter = repertoire.find((c) => c.uuid === selectedChapterId);
+
+  const [expandedComments, setExpandedComments] = useState<Set<string>>(new Set());
+  // paths only mean something within their chapter
+  useEffect(() => setExpandedComments(new Set()), [selectedChapterId]);
+
+  const toggleComment = (path: string) =>
+    setExpandedComments((open) => {
+      const next = new Set(open);
+      if (!next.delete(path)) next.add(path);
+      return next;
+    });
+
+  // The shortcut works on the highlighted comments: the current move's and the
+  // target's. With both cut short it opens or closes them together.
+  const toggleCurrentComments = () => {
+    if (!chapter || !showComments) return;
+    const long = [selectedPath || '', target?.kind === 'asked' ? undefined : target?.path].filter((path) => {
+      if (path === undefined) return false;
+      const line = getNodeList(chapter.root, path);
+      const onMainline =
+        trainingMethod !== 'edit' || line.every((n, i) => i === 0 || line[i - 1].children[0] === n);
+      const max = onMainline ? MAX_LEN_MAINLINE_COMMENT : MAX_LEN_INLINE_COMMENT;
+      return commentText(line.at(-1)?.data.comment).length > max;
+    });
+    if (!long.length) return;
+    const open = long.some((path) => !expandedComments.has(path));
+    setExpandedComments((prev) => {
+      const next = new Set(prev);
+      long.forEach((path) => (open ? next.add(path) : next.delete(path)));
+      return next;
+    });
+    // keep the move and as much of its comment as fits on screen
+    requestAnimationFrame(() => onCommentResize?.());
+  };
+  useHotkeys({ expandComment: toggleCurrentComments });
+
   if (!chapter) return;
   const root = chapter.root;
   if (!root) return;
 
   // Outside of edit mode only the line being trained is on screen, so children
-  // are filtered down to the one that continues it.
-  const trainingLine: TrainableNode[] = getNodeList(root, trainableContext?.startingPath || '');
+  // are filtered down to the one that continues it, on to the target move when
+  // that's showing.
+  const trainingLine: TrainableNode[] = getNodeList(root, target?.path ?? (trainableContext?.startingPath || ''));
   const visibleChildren = (node: TrainableNode): TrainableNode[] => {
     if (trainingMethod === 'edit') return node.children;
     const ply = node.data.ply;
@@ -558,6 +650,9 @@ export default function PgnTree({ setActiveMoveId, showComments = true }) {
     truncateComments: true,
     showComments,
     visibleChildren,
+    target,
+    expandedComments,
+    toggleComment,
   };
 
   const blackStarts = (root.data.ply & 1) === 1;
@@ -571,7 +666,7 @@ export default function PgnTree({ setActiveMoveId, showComments = true }) {
             onMouseDown={handleMouseDown}
             className="tview2 tview2-column tree-scroll tree-body"
           >
-            {showComments && root.data.comment && (
+            {showComments && commentText(root.data.comment) && (
               <div className="interrupt">
                 <RenderMainlineCommentsOf ctx={ctx} node={root} path={''} />
               </div>

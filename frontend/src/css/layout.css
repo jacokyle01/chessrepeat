@@ -26,7 +26,8 @@
 /* ---------- header ---------- */
 #header {
   display: flex;
-  align-items: flex-end;
+  /* the wordmark, the account controls and the theme switch share one center line */
+  align-items: center;
   flex-wrap: nowrap;
   /* everything but the wordmark is body type */
   font-family: var(--font-sans);
@@ -37,7 +38,7 @@
   font-size: clamp(0.9rem, 5vw, 1.875rem);
   /* gap is in `em`, so it tightens automatically as the font-size shrinks;
      min keeps it from collapsing entirely on the narrowest phones. */
-  gap: clamp(0.3rem, 2vw, 0.75em);
+  gap: clamp(0.3rem, 1vw, 0.75em);
   /* TODO put in root component */
   margin-top: 0.375rem;
   padding-bottom: 0.25rem;
@@ -47,32 +48,8 @@
   container-type: inline-size;
 }
 
-/* One bottom margin for every item in the bar. The header aligns to flex-end,
-   so this is what lifts the whole row off its bottom edge by the same amount
-   and lands the wordmark, avatar, peer track and links on one line. Applied to
-   the leaves — .header-auth / .header-actions are layout-only wrappers, so
-   margins there would just double up. */
-#header .logo-wrap,
-#header .header-identity,
-#header .header-link,
-#header .header-peers {
-  margin-bottom: 0.25rem;
-}
-
-/* The two recessed tracks are taller than what's inside them by their own
-   0.375rem of padding. Bottom-aligned by box like every other leaf, that
-   padding lifts the avatar, name and peer faces a notch above the wordmark and
-   links they're meant to sit level with. Pulling each box down by that padding
-   aligns what you actually see — their contents — instead of their edges. */
-#header .header-identity,
-#header .header-peers {
-  margin-bottom: -0.125rem;
-}
-
 /* Identity track: avatar, name and the sign-in / sign-out control in one
-   recessed pill, the same object the peer avatars sit in. The track is the
-   item that aligns in the bar, so its contents drop the shared margin and
-   center against each other instead. */
+   recessed pill, the same object the peer avatars sit in. */
 #header .header-identity {
   display: inline-flex;
   align-items: center;
@@ -83,12 +60,6 @@
   background: var(--c-recessed);
 }
 
-#header .header-identity .header-user,
-#header .header-identity .header-link {
-  margin-bottom: 0;
-  align-items: center;
-}
-
 /* the track's own padding already holds the picture off its left edge */
 #header .header-identity .header-avatar {
   margin-left: 0;
@@ -97,27 +68,79 @@
 /* Sits immediately right of the wordmark: sign-in, or the signed-in user. */
 #header .header-auth {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 0.5rem;
 }
 
-/* Right-aligned cluster: connected-user avatars + the external links,
-   separated by a dot. */
+/* Right-aligned: the theme switch. */
 #header .header-actions {
   margin-left: auto;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 0.5rem;
 }
 
-#header .header-actions > * + *::before {
-  content: '\00b7';
-  margin-right: 0.5rem;
-  color: var(--c-gray-300);
+/* ---- light / dark switch, far right of the bar ----
+   A recessed track holding a sun and a moon; the knob slides under the
+   active one. */
+#header .theme-toggle {
+  position: relative;
+  isolation: isolate;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  margin-left: 0.25rem;
+  padding: 0.1875rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: var(--c-recessed);
+  cursor: pointer;
+}
+
+/* each glyph is a segment, with the same transparent border the Study/Edit
+   buttons carry so the chip measured against it lines up */
+#header .theme-toggle svg {
+  position: relative;
+  z-index: 2;
+  box-sizing: content-box;
+  width: 0.875rem;
+  height: 0.875rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid transparent;
+  color: var(--c-gray-500);
+  transition: color 200ms;
+}
+
+#header .theme-toggle:hover svg {
+  color: var(--c-gray-800);
+}
+
+/* the active side sits on the white chip, dark like the active Study/Edit */
+#header .theme-toggle:not(.is-dark) svg:first-of-type,
+#header .theme-toggle.is-dark svg:last-of-type {
+  color: var(--c-gray-900);
+}
+
+/* the raised white chip from .control-tab-chip, sliding between the two */
+#header .theme-toggle-knob {
+  position: absolute;
+  z-index: 1;
+  top: 0.1875rem;
+  bottom: 0.1875rem;
+  left: 0.1875rem;
+  width: calc(50% - 0.1875rem);
+  border: 1px solid var(--c-gray-400);
+  border-radius: 0.375rem;
+  background: var(--c-surface);
+  transition: transform 200ms;
+}
+
+#header .theme-toggle.is-dark .theme-toggle-knob {
+  transform: translateX(100%);
 }
 
 /* Other users on the same repertoire, sitting in the same recessed light-grey
-   track as the Edit/Learn/Recall segments. The track has no fixed width, so it
+   track as the Study/Edit segments. The track has no fixed width, so it
    simply grows as collaborators join. */
 #header .header-peers {
   display: inline-flex;
@@ -138,7 +161,6 @@
   width: 1.125rem;
   border-radius: 0.25rem;
 }
-
 
 /* Ring color encodes the peer's access: `train` collaborators get the light
    blue, everyone with full access (owner, `edit`) gets the dark one. */
@@ -162,7 +184,7 @@
 /* Signed-in user: avatar + name. */
 #header .header-user {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
 }
 
 #header .header-avatar {
@@ -170,8 +192,7 @@
   width: 1.5rem;
   border-radius: 0.375rem;
   /* keeps the picture off the wordmark on its left and the username on its
-     right, which the header's own gap alone leaves tight; the shared
-     #header leaf margin above handles the lift off the header's edge */
+     right, which the header's own gap alone leaves tight */
   margin-inline: 0.25rem;
 }
 
@@ -189,8 +210,16 @@
   margin-right: 0.5rem;
 }
 
+/* Same pairing as the progress bars: "chess" is the gray of the track (a
+   step darker than the bar's gray-200 so it holds up as text; the ramp
+   flips in dark mode, so it stays a mid gray there too) and "repeat" the
+   brand-blue fill. */
+#header > .logo-wrap {
+  color: var(--c-gray-400);
+}
+
 #header > .logo-wrap .accent {
-  color: var(--c-wordmark-accent);
+  color: var(--c-brand-blue);
 }
 
 /* Lighter than the wordmark so the links read as secondary chrome. */
@@ -254,6 +283,83 @@
   }
 }
 
+/* "log in" / "register": ordinary-sized buttons in fixed rem, rather than
+   scaling with the wordmark. Placed after the base and container rules
+   (equal specificity) so it wins over both. */
+#header .header-signin {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  padding: 0.375rem 0.875rem;
+  border-radius: 0.375rem;
+  background: var(--c-recessed);
+  color: var(--c-gray-700);
+  transition:
+    background-color 150ms,
+    color 150ms;
+}
+
+/* The shared .header-link span clips with overflow: hidden, which would
+   cut off the descender of the "g". */
+#header .header-signin span {
+  overflow: visible;
+}
+
+#header .header-link.header-signin svg {
+  width: 0.9em;
+  height: 0.9em;
+}
+
+#header .header-signin:hover {
+  background: var(--c-gray-200);
+  color: var(--c-gray-900);
+}
+
+/* "register" is the call to action of the pair, so it takes the brand fill. */
+#header .header-signin.header-register {
+  background: var(--c-brand-blue);
+  color: var(--c-on-accent);
+}
+
+#header .header-signin.header-register:hover {
+  background: var(--c-accent-strong);
+  color: var(--c-on-accent);
+}
+
+/* ---- phone header ----
+   Below the two-column layout the bar is one short row: less air above and
+   below, and side padding so the wordmark isn't flush with the screen edge. Done as a media query, not
+   in the container block, because it has to restyle #header itself. */
+@media (max-width: 767.98px) {
+  #header {
+    margin-top: 0.125rem;
+    padding: 0 0.75rem 0.25rem;
+  }
+
+  #header .header-identity,
+  #header .header-peers {
+    padding: 0.25rem;
+  }
+
+  /* Every icon the same size so they sit as one even row. */
+  #header .header-link svg,
+  #header .header-user svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  /* a touch more compact on phones so both fit beside the wordmark */
+  #header .header-signin {
+    font-size: 0.8125rem;
+    padding: 0.3125rem 0.75rem;
+  }
+
+  #header .header-avatar {
+    height: 1.25rem;
+    width: 1.25rem;
+  }
+}
+
 /* ---------- main grid ---------- */
 .app-main {
   flex: 1;
@@ -268,17 +374,14 @@
 .app-main {
   grid-template-columns: 1fr;
   gap: 0.25rem;
-  grid-template-rows: repeat(5, auto);
+  grid-template-rows: repeat(6, auto);
   grid-template-areas:
     'board'
     'usertip'
     'pgn'
     'repertoire'
-    'schedule';
-  /* breathing room so the last row (memory schedule) isn't flush against the
-     scroll-container edge and clipped. Mirrors the desktop/middle layouts,
-     which already reserve bottom padding. */
-  padding-bottom: 1rem;
+    'schedule'
+    'footer';
 }
 
 /* grid area assignments – min-width:0 lets children shrink inside 1fr columns */
@@ -316,6 +419,37 @@
   min-width: 0;
 }
 
+/* External links. The last row of the scrolling phone and two-column grids;
+   desktop lifts it out into the strip below the grid. */
+.app-footer {
+  grid-area: footer;
+  align-self: end;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1.25rem;
+  padding: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.app-footer a {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--c-gray-500);
+  text-decoration: none;
+  transition: color 150ms;
+}
+
+.app-footer a:hover {
+  color: var(--c-gray-900);
+}
+
+.app-footer svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
 /* Sidebar wrapper: by default it's a layout-transparent shim so its
    children (repertoire + schedule) participate directly in .app-main's
    grid (mobile + middle layouts). Desktop overrides this to make the
@@ -340,7 +474,7 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  /* establish container so Edit/Learn/Recall scale with the board's width
+  /* establish container so Study/Edit scale with the board's width
      (controls always sit directly under the board). */
   container-type: inline-size;
   container-name: controls;
@@ -355,13 +489,13 @@
   gap: clamp(0.25rem, 1.25cqi, 0.5rem);
 }
 
-#training-controls button svg,
+#training-controls button svg:not(.beckon-line),
 #comment-popout-btn svg {
   width: clamp(14px, 4.25cqi, 22px);
   height: clamp(14px, 4.25cqi, 22px);
 }
 
-/* The Edit/Learn/Recall group, the comment popout and the settings button all
+/* The Study/Edit group, the comment popout and the settings button all
    sit under the board card as segmented controls: an unoutlined recessed
    track with the selected segment raised out of it as a white chip. */
 /* The padding is what separates the raised chip from the track's edge: the
@@ -397,7 +531,10 @@
   white-space: nowrap;
   background: transparent;
   color: var(--c-gray-500);
-  transition: color 200ms, background 200ms, border-color 200ms;
+  transition:
+    color 200ms,
+    background 200ms,
+    border-color 200ms;
 }
 
 /* The chip that marks the active segment. Position/size come from CSS vars
@@ -415,7 +552,12 @@
   border-radius: 0.375rem;
   background: var(--c-surface);
   transform: translateX(var(--active-tab-left, 0));
-  transition: transform 200ms, width 200ms, height 200ms, top 200ms, opacity 200ms;
+  transition:
+    transform 200ms,
+    width 200ms,
+    height 200ms,
+    top 200ms,
+    opacity 200ms;
 }
 
 /* nothing selected (or not measured yet): fade the chip out where it stands */
@@ -499,7 +641,9 @@
   border-radius: 0.375rem;
   font-size: 0.875rem;
   color: var(--c-slate-600);
-  transition: color 150ms, background-color 150ms;
+  transition:
+    color 150ms,
+    background-color 150ms;
 }
 
 .panel-action:hover:not(:disabled) {
@@ -529,8 +673,13 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
+  /* query container: chessrepeat.css shrinks the header buttons when narrow */
+  container-type: inline-size;
+  container-name: pgn-card;
   background: var(--c-surface);
-  border-radius: 0.75rem;
+  /* square bottom: the move list runs out of it, fading, rather than
+     being closed off */
+  border-radius: 0.75rem 0.75rem 0 0;
   border: var(--border-w) solid var(--c-line);
 }
 
@@ -545,10 +694,21 @@
    scroll container — padding here would inset that container and take its
    scrollbar with it. The moves are held off the scrollbar by `.tree-body`'s
    padding instead, which sits *inside* the scrollport. */
+/* no bottom padding: the tree's fade (Tree.css) runs to the card's edge */
 .pgn-tree-scroll {
   max-height: 30vh;
-  padding: 0 0 0.5rem;
   overflow-y: auto;
+}
+
+/* On phones the tree gets a fixed height rather than growing to its content,
+   so the card doesn't jump when the edit-mode move options (or the comment
+   editor) dock in under the moves: they take their room from the tree, which
+   scrolls inside it (`.tree-body`). The wider layouts size it from the grid. */
+@media (max-width: 767.98px) {
+  .pgn-tree-scroll {
+    height: 30vh;
+    overflow: hidden;
+  }
 }
 
 /* repertoire panel */
@@ -560,6 +720,19 @@
      long chapter lists. Never shorter than a quarter of the viewport. */
   min-height: 25vh;
   max-height: 100%;
+}
+
+/* On phones the panel is just the current-chapter bar (the full list opens
+   in a modal), so the slot sizes to it instead of holding a quarter screen.
+   The min-height has to be `auto`, not 0: the phone grid is a scroll
+   container whose rows overflow it, so each row only gets its items'
+   *minimum* size — 0 would collapse the row under the bar. */
+@media (max-width: 767.98px) {
+  .area-repertoire {
+    min-height: auto;
+    max-height: none;
+    overflow: visible;
+  }
 }
 
 /* schedule */
@@ -579,17 +752,18 @@
    lives inside .area-repertoire and naturally lands bottom-right. */
 @media (min-width: 768px) and (max-width: 1023.98px) {
   #header {
-    padding: 0 1.5rem;
+    padding: 0 1.5rem 0.25rem;
   }
 
   .app-main {
     grid-template-columns: 1fr 1fr;
-    grid-template-rows: 1fr auto 1fr;
+    grid-template-rows: 1fr auto 1fr auto;
     grid-template-areas:
       'board     pgn'
       'usertip   repertoire'
-      'schedule  repertoire';
-    padding: 0 1.5rem 2rem;
+      'schedule  repertoire'
+      'footer    footer';
+    padding: 0 1.5rem;
     gap: 0.75rem;
     overflow-x: hidden;
     overflow-y: auto;
@@ -624,6 +798,11 @@
     align-self: start;
   }
 
+  /* the grid's own padding already lines it up with the panels */
+  .app-footer {
+    padding-inline: 0;
+  }
+
   .area-schedule {
     min-height: 0;
     /* sits compactly right below usertip instead of stretching to fill
@@ -642,7 +821,7 @@
 /* ---------- DESKTOP (≥ 1024px): three-column layout ---------- */
 @media (min-width: 1024px) {
   #header {
-    padding: 0 2.5rem;
+    padding: 0 2.5rem 0.25rem;
   }
 
   /* TODO define shrinking strategy w/ respect to chessboard */
@@ -663,6 +842,20 @@
     margin-bottom: 3rem;
     gap: 0.75rem;
     overflow: hidden;
+  }
+
+  /* Fills the strip .app-main's bottom margin leaves. Positioned against
+     .app-root (.app-main isn't positioned), so the grid doesn't clip it. */
+  .app-root {
+    position: relative;
+  }
+
+  .app-footer {
+    position: absolute;
+    inset: auto 0 0;
+    height: 3rem;
+    /* in line with the grid's right edge */
+    padding: 0 2.5rem;
   }
 
   /* Sidebar takes the full left column; repertoire flexes to fill,
@@ -715,10 +908,15 @@
   }
 
   /* usertip fills the remaining 1fr row beneath the board/controls */
+  /* The padding + matching negative margin leave the tip where it was but
+     give it 6px of room either side inside the scroller, so its shake
+     (UserTip.css) doesn't overflow and flash a scrollbar. */
   .area-usertip {
     overflow: auto;
     min-height: 0;
     max-height: none;
+    padding-inline: 6px;
+    margin-inline: -6px;
   }
 
   .area-comment {

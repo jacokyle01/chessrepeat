@@ -5,7 +5,7 @@
   flex-direction: column;
   width: 100%;
   border: var(--border-w) solid var(--c-line);
-  border-radius: 0.5rem;
+  border-radius: 0 0 0.5rem 0.5rem;
   background: var(--c-surface);
 }
 

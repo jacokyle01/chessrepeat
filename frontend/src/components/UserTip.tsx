@@ -1,13 +1,12 @@
-import { ReactNode } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { useTrainerStore } from '../store/state';
-import {
-  GraduationCapIcon,
-  HistoryIcon,
-  LucideRepeat2,
-  MousePointer,
-  XIcon,
-} from 'lucide-react';
+import { GraduationCapIcon, HistoryIcon, LucideRepeat2, MousePointer, XIcon } from 'lucide-react';
 import { Explorer } from './Explorer';
+import { Chapter } from '../types/training';
+import { forEachNode } from '../util/tree';
+import { userCard } from '../util/userCard';
+import { formatDuration } from '../util/time';
+import San from './common/San';
 import './UserTip.css';
 
 type TipAction = {
@@ -17,14 +16,15 @@ type TipAction = {
 
 type TipProps = {
   icon: ReactNode;
-  title: string;
-  description: string;
+  title: ReactNode;
+  description: ReactNode;
   titleClassName?: string;
   descriptionClassName?: string;
   /** extra class on the icon wrapper, for tips whose glyph is sized differently */
   iconClassName?: string;
   actions?: TipAction[];
   grayIcon?: boolean;
+  className?: string;
 };
 
 const Tip = ({
@@ -36,8 +36,9 @@ const Tip = ({
   iconClassName = '',
   actions,
   grayIcon = true,
+  className = '',
 }: TipProps) => (
-  <div className="tip">
+  <div className={`tip ${className}`}>
     <div className="tip-main">
       <div className="tip-icon-slot">
         <div className={`tip-icon ${grayIcon ? 'is-boxed' : ''} ${iconClassName}`}>{icon}</div>
@@ -60,22 +61,94 @@ const Tip = ({
   </div>
 );
 
-const EmptyRepertoire = () => (
-  <Tip
-    icon={<GraduationCapIcon />}
-    title="Repertoire is empty"
-    description={'Click "Add to Repertoire" to get started!'}
-  />
-);
+// Keyed on the shake count so each bump remounts the tip and replays the
+// animation; 0 (never bumped) doesn't shake on first render.
+const EmptyRepertoire = () => {
+  const tipShake = useTrainerStore((s) => s.tipShake);
+  return (
+    <Tip
+      key={tipShake}
+      className={tipShake ? 'tip-shake' : ''}
+      icon={<GraduationCapIcon />}
+      title="Repertoire is empty"
+      description={'Add to repertoire to begin training'}
+    />
+  );
+};
 
 const Unselected = () => (
   <Tip
     icon={<MousePointer />}
     title="No training mode selected"
-    description="Click Learn or Recall to start training"
+    description="Click Study to start training"
     descriptionClassName="tip-description-small"
   />
 );
+
+// When the chapter's next card falls due, or null if no enabled move has one.
+const nextDueAt = (chapter: Chapter): number | null => {
+  let next: number | null = null;
+  forEachNode(chapter.root, (node) => {
+    if (!node.data.enabled) return;
+    const card = userCard(node.data);
+    if (!card) return;
+    const due = new Date(card.due).getTime();
+    if (next === null || due < next) next = due;
+  });
+  return next;
+};
+
+// Longest wait we'll hold a timer for; past this the tip just says when.
+const MAX_WAKE_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Study has run dry: say when the next move falls due, and pick it up on its
+ * own once it does so the board doesn't sit idle.
+ */
+const NothingToStudy = ({ chapter }: { chapter: Chapter }) => {
+  const setNextTrainable = useTrainerStore((s) => s.setNextTrainablePosition);
+  const updateDueCounts = useTrainerStore((s) => s.updateDueCounts);
+  const [now, setNow] = useState(() => Date.now());
+  const next = nextDueAt(chapter);
+
+  // keep the "in N min" current
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    if (next === null) return;
+    const wait = next - Date.now();
+    if (wait > MAX_WAKE_MS) return;
+    const id = setTimeout(
+      () => {
+        updateDueCounts();
+        setNextTrainable();
+      },
+      Math.max(wait, 0) + 500,
+    );
+    return () => clearTimeout(id);
+  }, [next, setNextTrainable, updateDueCounts]);
+
+  return (
+    <Tip
+      icon={<XIcon />}
+      iconClassName="tip-icon-small"
+      title="Nothing left to study"
+      description={
+        next === null
+          ? 'Try modifying settings'
+          : next <= now
+            ? // due already, but deeper than the search reaches
+              'Due moves are past "Max moves to consider" — raise it in settings'
+            : `Next move due in ${formatDuration((next - now) / 1000)}`
+      }
+      titleClassName="tip-title-muted"
+      descriptionClassName="tip-description-small"
+    />
+  );
+};
 
 export const UserTip = () => {
   const { userTip, repertoire, selectedChapterId, trainingMethod, trainableContext, lastGuess } =
@@ -98,6 +171,11 @@ export const UserTip = () => {
   if (!chapter) return null;
   const san = trainableContext?.targetMove?.data.san;
   const isWhite = chapter.trainAs == 'white';
+  const plays = (
+    <>
+      {isWhite ? 'White' : 'Black'} plays <San san={san} />
+    </>
+  );
   switch (userTip) {
     case 'recall':
       return (
@@ -112,26 +190,21 @@ export const UserTip = () => {
         <Tip
           icon={<GraduationCapIcon />}
           title="Play the move"
-          description={`${isWhite ? 'White' : 'Black'} plays ${san}`}
+          description={plays}
         />
       );
     case 'empty':
-      return (
-        <Tip
-          icon={<XIcon />}
-          iconClassName="tip-icon-small"
-          title={`No more moves to ${trainingMethod}`}
-          description="Try switching the training mode or modifying settings"
-          titleClassName="tip-title-muted"
-          descriptionClassName="tip-description-small"
-        />
-      );
+      return <NothingToStudy chapter={chapter} />;
     case 'alternate':
       return (
         <Tip
           icon={<LucideRepeat2 color={'gold'} />}
           iconClassName="tip-icon-alternate"
-          title={`${lastGuess} is an alternate move`}
+          title={
+            <>
+              <San san={lastGuess} /> is an alternate move
+            </>
+          }
           description="Try playing a different move"
           grayIcon={false}
         />
@@ -139,9 +212,13 @@ export const UserTip = () => {
     case 'fail':
       return (
         <Tip
-          icon={<XIcon className="tip-cross" />}
-          title={`${lastGuess} is incorrect`}
-          description={`${isWhite ? 'White' : 'Black'} plays ${san}`}
+          icon={<XIcon />}
+          title={
+            <>
+              <San san={lastGuess} /> is incorrect
+            </>
+          }
+          description={plays}
           actions={[
             {
               label: 'CONTINUE',
@@ -157,7 +234,9 @@ export const UserTip = () => {
             {
               label: (
                 <>
-                  ADD <span className="tip-action-move">{lastGuess}</span>
+                  ADD <span className="tip-action-move">
+                    <San san={lastGuess} />
+                  </span>
                 </>
               ),
               onClick: () => {

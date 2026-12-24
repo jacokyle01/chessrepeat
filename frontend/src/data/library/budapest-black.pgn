@@ -1,0 +1,290 @@
+[Event "Budapest Gambit"]
+
+1. d4 { The Budapest Gambit is a great choice if you want to surprise your opponent very early in the game and get a fighting position. 
+Firstly, let's take a look at what happens if White goes for the Trompowsky or the London, as this poses a change for our setup.
+
+Let's cover another potential deviation of the Budapest: 2. Nf3. 
+To this, I say we respond with 2...c5, and after 3. d5 we enter the Benoni. 
+It'll be an aggressive way for us to play, and we'll have some strategic plans to counter White's setup.
+
+You've reached the third study of the Budapest Gambit. 
+In this study, White will actually allow us to enter the first moves of the gambit! 
+However, they'll start deviating on move 3. We'll explore a conventional-looking 3. dxe5, but without the logical continuations of Nf3 and Bf4.
+
+This is a study on one of the main lines of the Budapest Gambit: 4. Nf3.
+As you can see by the title of this move, White brings their knight out early. 
+The purpose of this is to defend the pawn they have recently acquired by accepting our gambit. 
+The games can continue with fairly equal evaluations, but Black always has very aggressive ideas that can result in powerful attacks!
+
+Let's look at important lines with 4.Bf4. What if White chooses to take their bishop out and defend the pawn?
+Well, it's another option. Hanging onto the pawn will only be possible for a couple of moves, since we'll play the moves we have prepared. 
+As you'll see from the continuations, too, there are chances for us to develop an attack, even in the middle game. } 1... Nf6 2. Bf4 { Black now has to face The London. 
+You'll face it 15% of the time (it's played in almost 33.5 million games).
+There are many ways of playing against the London, but for the purposes of this course we are going to challenge the central white pawn with 2...c5. } ( 2. Bg5 { The Trompowsky is also another possible early deviation. 
+It's only played 4% of the time, since there are so many second moves possible.
+That's still almost 8.5 million games!
+We'll prepare our kingside fianchetto. } 2... g6 3. Bxf6 { The bishop trades itself off, damaging our structure slightly.
+Our f-pawns are doubled. } ( 3. Nf3 { White continues with normal development 8% of the time.
+We'll fianchetto. } 3... Bg7 4. Nbd2 { White develops another knight.
+We'll play d5 and prevent White from playing e4. } 4... d5 5. e3 { White settles for e3.
+We'll castle. } 5... O-O 6. Bd3 { Developing the bishop.
+We'll strike at the white center. } 6... c5 7. c3 { Defending.
+We'll get ready to bring out our queen's bishop. The idea is to exchange off the good bishop on d3. } 7... b6 8. O-O { White castles.
+Now we can continue with our plan. The d3-bishop is pinned against the rook. } 8... Ba6 9. Bxa6 { Trading.
+Of course, we recapture. } 9... Nxa6 10. Ne5 { The knight arrives to a good square: e5.
+Our knight is slightly offside, so we'll bring it back towards the center. } 10... Nc7 11. a4 { a4 covers the b5 square.
+We'll attack the bishop. } 11... Ne6 12. Bh4 { The bishop retreats. } 12... Qc7 { And finally we connect rooks. Our play could continue with opening the c-file, or perhaps offering a trade of knights on e4, depending on how White wants to continue! } ) 3... exf6 4. e3 { White places pawns on dark squares and supports d4.
+We'll place our d-pawn in the center. } 4... d5 5. g3 { White prepares to fianchetto 13% of the time here.
+Because of the strong central white pawn chain, we are now going to reposition our bishop on d6, encouraged by the idea of a future h4 targeting the white kingside. } ( 5. c4 { White undermines our center, but trading is our plan. } 5... dxc4 6. Bxc4 { White recaptures.
+d6 is a good, active location for our dark-squared bishop. } 6... Bd6 7. Nc3 { Developing the knight.
+We'll get our knight out as well. We have a plan of Nd7, f5, Nf6, bringing it to a location where it will have a strong influence upon the center. } 7... Nd7 8. Bb3 { The bishop retreats.
+We'll continue our plan to exert control over e4. } 8... f5 9. Nf3 { White develops.
+And we'll complete the knight maneuver. } 9... Nf6 10. Qc2 { The queen is developed. } 10... O-O { And we castle. It seems our knight will have a good home on e4 after it gains the support of the rook.
+It might be useful to push ...c6 and prevent White from accessing the d5-square. } ) 5... Bd6 6. Bg2 { White develops and attacks the d-pawn, which we'll support with c6. } 6... c6 7. Nd2 { White develops the b1-knight.
+We'll bring out our queen's bishop, in preparation for completing our queenside development. } 7... Be6 8. Ne2 { White develops the other knight.
+Let's gain some space and expand on the kingside. } 8... h5 9. h4 { White prevents us from pushing forward.
+We'll develop our last minor piece. } 9... Nd7 10. Rc1 { It seems White really wants c4.
+We'll inhibit it with Nb6. } 10... Nb6 11. b3 { White wants to go c4. But in preparing it with b3, we now have induced weakened dark squares that we'll be able to infiltrate with our bishop!
+First, let's get our queen out. } 11... Qe7 12. O-O { White castles, in preparation for the forthcoming middle-game battle.
+We'll disrupt any intended c4 advance by kicking the c1-rook. } 12... Ba3 13. Rb1 { It moves to the side. } 13... Bf5 { And finally this move completely prevents the plan of c4, which White had been preparing. We'll be castling queenside next and going g5, with the added benefit of having neutralized White's counterplay! The rook on b1 looks misplaced. } ) ( 2. Nf3 { Now White prevents the Budapest by going Nf3, controlling e5.
+We play c5. } 2... c5 3. d5 { White will advance here 17% of the time.
+Precisely, that's more than 560,000 games!
+Here, Black enters the Benoni with g6. } 3... g6 4. Nc3 { White develops their knight, supporting d5.
+You'll face this move 22% of the time.
+We fianchetto. } ( 4. c4 { White supports d5 with a pawn.
+It's the most common move, played 62% of the time.
+We'll play e6 and challenge the white center. } 4... e6 5. Nc3 { White supports it.
+We'll fianchetto. } 5... Bg7 6. e4 { White builds a strong center.
+We'll castle. } 6... O-O 7. Be2 { White develops the bishop.
+We make room for our light-squared bishop. } 7... d6 8. O-O { White castles.
+We'll capture in the center. } 8... exd5 9. exd5 { White recaptures. } 9... Bf5 { And we develop our bishop to a healthy square on f5! Our development isn't so cramped, despite this being a Benoni. 
+We'll get the knight to d7 and develop the rook to e8. } ) 4... Bg7 5. e4 { e4 is played to support the central pawn.
+We need to play d6 and stop White being able to overrun us with e5. } 5... d6 6. Bc4 { The bishop supports the central pawns.
+We'll bring our knight out to a6. It's not the best square, but we plan to reroute it to c7 where it can support later queenside expansion with a6 and b5. } 6... Na6 7. O-O { White castles, and so will we. } 7... O-O 8. Re1 { The rook supports a potential advance of the e-pawn.
+It's time to get our final piece out. } 8... Bg4 9. h3 { White puts pressure on our bishop.
+We'll exchange it for the knight. } 9... Bxf3 10. Qxf3 { White recaptures.
+Now we'll start our play on the queenside. } 10... Nc7 11. Bf4 { The bishop supports the e5 pawn push, so we should cover it. } 11... Nd7 12. Qd1 { The queen retreats.
+Now we can attend to the queenside and prepare b5. } 12... a6 13. a4 { White tries to prevent it, so we have to stick to ...b6.
+The reason we play b6 immediately  is because White might try to clamp down on our play with a5. After b6, we can meet a5 with b5, and the pawn cannot be captured en passant. } 13... b6 14. Qd2 { Forming a bishop and queen battery.
+We'll move the rook so that we can preserve our powerful g7-bishop. } 14... Re8 15. Rab1 { The rook steps off the diagonal. } 15... Qb8 { And now we can go Qb8. The b5 push is prepared, and we'll finally unravel our structure, with ideas of pushing ...c4 sometime and creating an outpost for our knight on the c5-square. } ) ( 2. c4 { White adds another pawn to the center.
+We offer our gambit.
+
+White adds a second pawn to the central battle.
+We'll offer our gambit.
+
+Placing a second pawn in the center.
+We play the Budapest Gambit! } 2... e5 3. dxe5 { White plays the conventional capture. 
+It's by far the most common move.
+You'll see it 52% of the time, which is more than 4.5 million games!
+We'll bring our knight to g4, where it attacks the e5-pawn.
+
+And so they take it!
+We'll play our knight to g4, attacking the e-pawn as before.
+
+White accepts it.
+We jump forward and attack the pawn. } ( 3. d5 { White simply advances the pawn 18% of the time.
+Developing is the answer. } 3... Bb4+ 4. Bd2 { White can block and propose a trade.
+We can support our bishop here favorably. If White takes, our rook will be unleashed on the a-file. } ( 4. Nc3 { Blocking with the knight isn't so good.
+Let's exchange and double the white pawns. } 4... Bxc3+ 5. bxc3 { The pawn recaptures. } 5... d6 { And we're left with a better structure. } ) 4... a5 5. a3 { White forces matters.
+We'll capture. } 5... Bxd2+ 6. Nxd2 { The knight recaptures.
+We'll bring our b8-knight out, eyeing the useful square c5. } 6... Na6 7. e4 { White releases their bishop.
+And our knight comes to c5, attacking the e-pawn. } 7... Nc5 8. Qc2 { White defends the e4-pawn.
+We'll prepare to get the bishop out. } 8... d6 9. Ne2 { Ne2 develops a knight. } 9... O-O { And we can get castled. We have two really well placed knights in the resulting position, and we can even dream about jumping to h5 into f4 at some point, or even pushing f5. } ) ( 3. e3 { e3 supports d4.
+Expect to see this move 7% of the time.
+We should trade and develop with a tempo yet again. } 3... exd4 4. exd4 { White recaptures.
+We'll check the white king. } 4... Bb4+ 5. Nc3 { White usually blocks with the knight here.
+Let's continue actively in the center. } ( 5. Bd2 { The bishop blocks and proposes a trade.
+At this point, players choose this move 47% of the time.
+We'll exchange. } 5... Bxd2+ 6. Qxd2 { The queen recaptures.
+We'll push in the center. } 6... d5 7. Nc3 { If White continues with Nc3... } 7... O-O { We just castle, with a slightly more comfortable position. } ) 5... d5 6. Nf3 { Play can continue with Nf3.
+We'll castle. } 6... O-O 7. Bd3 { White develops the light-squared bishop.
+Now we can take on c4, and the bishop has to lose a tempo. } 7... dxc4 8. Bxc4 { The bishop recaptures.
+We'll continue our development. } 8... Nc6 9. O-O { White castles.
+Let's put pressure on d4. } 9... Bg4 10. Be3 { The bishop supports d4. } 10... Qd6 { And we connect rooks, getting ready to bring them to the center and keep adding pressure to the d4-pawn. } ) ( 3. Nc3 { Nc3 does nothing about the tension between the pawns, but develops a knight.
+It's chosen 17% of the time.
+We'll capture on d4. } 3... exd4 4. Qxd4 { White recaptures.
+We can develop and attack the white queen. } 4... Nc6 5. Qd1 { The queen retreats.
+We'll bring our bishop out and pin the knight. } 5... Bb4 6. Bg5 { White elects to pin us, too.
+We'll take on c3 and damage their pawn structure. } ( 6. Bd2 { The bishop breaks the pin. } 6... O-O { Here we can simply castle. } ) 6... Bxc3+ 7. bxc3 { Recapturing.
+We'll take steps to break the pin on our knight. } 7... h6 8. Bxf6 { The bishop takes our knight.
+We'll get our queen out, hitting c3. } 8... Qxf6 9. Qc2 { The queen defends.
+Next, we'll make room to get our bishop out. } 9... d6 10. e3 { White opens up their bishop.
+We'll attack the white queen. } 10... Bf5 11. Bd3 { If the bishop blocks, trading is the right idea here. } 11... Bxd3 12. Qxd3 { The queen recaptures. } 12... Ne5 { And we bring our knight to the center, with a better position and the superior pawn structure. } ) 3... Ng4 4. e3 { White opens up an attack on our knight only 4% of the time, but it makes sense as a move.
+We take on e5. } ( 4. e4 { White opens up an attack on our knight and places another pawn in the center.
+4.e4 is only played 6% of the time, but has some merit to it.
+We'll take on e5. } 4... Nxe5 5. f4 { Expanding and chasing our knight away. } 5... Nec6 6. Be3 { White develops the bishop. 
+We will develop as well, to the usual square. } ( 6. Nf3 { The knight is developed to f3.
+The difference is that our bishop will occupy the c5-square as opposed to the b4-square. } 6... Bc5 7. Bd3 { The bishop is developed to d3.
+We'll play d6, preparing to get the other bishop out. } 7... d6 8. Nc3 { Developing.
+We castle. } 8... O-O 9. a3 { White prepares b4.
+So we clamp down on this idea by playing a5. } 9... a5 10. Qe2 { The queen is developed, perhaps supporting a Be3 move to trade our strong bishop.
+We'll bring our bishop out, pinning the knight and threatening the disruptive Nd4. } 10... Bg4 11. Be3 { Proposing a trade.
+Let's make it harder for White to trade off our strong bishop and centralize our knight. } 11... Nd4 12. Qf2 { The only move for White is now Qf2 to save the queen and keep the minor pieces defended.
+We'll take on f3 with the bishop. } 12... Bxf3 13. gxf3 { After the capture on f3, White's structure is compromised. } 13... Nb3 { But more importantly, we'll likely have a dark-squared bishop trade and we'll control the c5-square to put a knight there.
+We have a dynamic position. } ) 6... Bb4+ 7. Nc3 { White blocks with the knight.
+We'll capture, doubling White's pawns. } ( 7. Nd2 { The knight blocks on d2.
+We'll prepare to activate our queenside. } 7... d6 8. Nf3 { White develops another knight. } 8... O-O { Now we get castled. 
+Our pieces won't have any problems getting developed and our king got castled faster than White's. } ) 7... Bxc3+ 8. bxc3 { White recaptures.
+Let's check the white king. } 8... Qh4+ 9. g3 { White blocks the check. } 9... Qe7 { We retreat and attack e4. Our knight will develop to a6 soon. } ) ( 4. Nf3 { The knight defends the recent pawn acquisition. 
+You'll come across 4.Nf3 by far the most often, with 54%.
+It's played in more than 2.1 million games.
+Let's develop and attack f2. } 4... Bc5 5. e3 { White blocks the attack. At the same time, it's good we provoked this move because the dark-squared bishop is trapped behind the pawns.
+We'll continue to go for rapid development, attacking the e5-pawn once more. } 5... Nc6 6. Be2 { White just develops the bishop 23% of the time. There is no way to defend the e-pawn.
+We can simply castle, as we don't need to rush to regain the pawn. } ( 6. Qd5 { White could try this move, attacking the bishop on c5 and defending e5 for one more turn. 
+They will try it 15% of the time.
+However, after Qe7 we deal with both ideas. We're going to be taking on e5 soon. } 6... Qe7 7. Nc3 { Nc3 is now the most popular move, with the simple idea of development.
+But now we can take the e5-pawn and have ideas of ...c6 to kick the queen out. } 7... Ncxe5 8. Nxe5 { You'll most likely see a trade here.
+But we just bring our other knight back into the center. } 8... Nxe5 9. Be2 { White may prepare castling.
+But now we can make use of the ...c6 move which also controls the d5- and b5-squares. 
+The c3-knight now doesn't have access to these squares. } 9... c6 10. Qe4 { Qd1 was also popular, but it really poses no problems. 
+Against Qd1, we can go for normal development.
+But against Qe4, there's a nice idea I want you to remember: ...d6 to play ...f5. } 10... d6 11. O-O { White castles... } 11... a6 { And we're playing ...a6 before ...f5. We want to have a safe square for our dark-squared bishop. 
+We'll play ...f5 and ...0-0 in the next few moves. White won't have any advantage at all. In fact, they'll have a problem piece: the dark-squared bishop. } ) 6... O-O 7. O-O { White castles, too.
+We'll bring our rook to the half-open e-file. } 7... Re8 8. Nc3 { The white knight is developed, but we have enough pieces attacking the e5-pawn and will just capture it. } 8... Ngxe5 9. Nxe5 { This is an option White may have.
+We recapture. } ( 9. b3 { b3, supporting c4 and giving the c1-bishop a square to fianchetto is a good move.
+We trade a pair of knights. } 9... Nxf3+ 10. Bxf3 { White recaptures. } 10... Ne5 { We attack the bishop. 
+This will force the bishop back. 
+The position seems to have transposed back into the main line. } ) 9... Nxe5 10. b3 { The dark-squared bishop needs a place to go.
+It is always a good idea to grab some space on the queenside in this line of the Budapest. } 10... a5 11. Bb2 { White fianchettoes.
+An added benefit of ...a5 before any other pawn pushes is that we can reroute our rook to the kingside! } 11... Ra6 12. Qd5 { Attacking our bishop.
+Our bishop can slide back to a7. } ( 12. Ne4 { Attacking our bishop with the knight.
+Our bishop retreats to safety. } 12... Ba7 13. Ng3 { The knight is transferred to the kingside.
+We bring our attacker across. } 13... Rh6 14. Nf5 { The knight can gain a tempo on our rook.
+But we can gain the tempo back on the knight. } 14... Rf6 15. f4 { A move like f4 opens up White too much on the kingside.
+We take the knight. } 15... Rxf5 16. fxe5 { White recaptures ours. They're left with isolated doubled e-pawns, and e3 is already loose.
+Now d6 begins to undermine the pawns. We also defend our f5-rook. } 16... d6 17. exd6 { White takes.
+We capture the rook. } 17... Rxf1+ 18. Kxf1 { The king recaptures. } 18... Bxe3 { And we capture a pawn in the center. Our bishop is a monster around the king! } ) ( 12. Nd5 { The knight moves up to d5.
+But this allows us immediate kingside pressure. } 12... Rh6 13. Nf4 { The knight goes back to defend.
+Our queen comes in, threatening immediate mate! } 13... Qh4 14. h3 { White defends.
+And we play d6, consolidating our pieces. It also means we have a bishop sacrifice on h3 if the knight leaves f4! } 14... d6 { And we play d6, consolidating our pieces. } 15. Re1 { Simple moves don't work for White. } 15... Ng6 { This simple retreating move encourages an exchange, but if White takes it they'll be lost! Rxg6 will be too much pressure. White needs to tread carefully. } ) 12... Ba7 13. Ne4 { The knight moves up, adding another attacker on our e5 knight.
+We don't have to defend it! } 13... Rh6 14. Qxa5 { Let's see what happens if White grabs the a5-pawn.
+Our bishop is attacked, so we'll move it to b6 and counterattack the white queen. } ( 14. Bxe5 { Was the knight free?
+We can displace the queen from the defense of the bishop. } 14... c6 15. Bf6 { This is a crazy response, but quite possible.
+Now our pawns are damaged. } 15... gxf6 16. Qf5 { The queen stays on the kingside, applying pressure.
+We'll attack h2. } ( 16. Qd3 { The queen retreats.
+Moves like d5 are possible. White cannot take. } 16... d5 17. cxd5 { This reply doesn't spot our threat. In this middle game, we have some tricks! } 17... Bf5 { As we're winning a piece if this happens. } ) 16... Bb8 17. Ng3 { White blocks. } 17... d5 { And we've got d5, opening an attack on the queen and freeing up our position. } ) 14... Bb6 15. Qa8 { The queen moves down to a8, trying to do some damage.
+We'll prepare to get our queen's bishop out. We are not afraid of the white queen. } 15... d6 16. c5 { c5 seems clever, trying to wreck our structure.
+Should we ignore it?
+Let's threaten mate on h2 and, at the same time, the knight on e4! } 16... Qh4 17. Bxe5 { The bishop takes, temporarily defending h2.
+After recapturing, our threats will remain. } 17... dxe5 18. f3 { f3 defends the knight.
+We'll take on h2. } 18... Qxh2+ 19. Kf2 { White is totally lost.
+We give another check, further exposing the opponent's king. } 19... Qh4+ 20. g3 { White blocks.
+But now we return to h2. } 20... Qh2+ 21. Ke1 { The king is back to the square he began the game on. } 21... f5 { And we attack the piece that defends g3. This is an example of an attack you could get even deep in a main line of the Budapest Gambit, despite your opponent knowing the best ten moves. } ) ( 4. Bf4 { Now White defends it with the bishop.
+4.Bf4 is opted for 20% of the time, equating to almost 780000 games!
+We add another attacker. } 4... Nc6 5. Nf3 { White brings another defender.
+And we check. The idea is to develop our bishop before playing Qe7. } 5... Bb4+ 6. Nbd2 { White blocks with a knight 49% of the time.
+We bring the queen out and attack the pawn once more. } ( 6. Nc3 { Blocking with the knight on c3 is also possible.
+And it's played half the time.
+We'll take on c3 and double the white pawns. } 6... Bxc3+ 7. bxc3 { They recapture.
+Our queen comes to e7 to put pressure on the weak e5-pawn. } 7... Qe7 8. Qd5 { White defends the attacked e5-pawn.
+It is impossible to add an attacker to it without giving up another pawn. This is completely fine, as getting active pieces is more important.
+We play in gambit style and push f6! } ( 8. e3 { e3 seems less challenging.
+We simply regain the pawn. } 8... Ngxe5 9. Be2 { White defends the knight and develops the bishop.
+We support our knight as well. } ( 9. Nxe5 { White chooses to exchange knights.
+We recapture. } 9... Nxe5 10. Qd4 { Adding another attacker.
+We defend with the f-pawn. } 10... f6 11. c5 { White makes use of the pawns, trying to restrict our options for pawn play on the queenside.
+We'll develop our bishop on b6. } 11... b6 12. cxb6 { White captures, taking the opportunity to rid themselves of one of their weak c-pawns.
+We recapture, opening the a-file for our rook. } 12... axb6 13. a4 { White expands on the queenside.
+We fianchetto. } 13... Bb7 14. f3 { A natural move like f3, controlling the center, fails...
+White can't recapture as the knight would give a fork when capturing f3. } 14... Bxf3 15. Kf2 { White escapes the check, but... } 15... Bb7 { We just retreat, up a pawn with a better position. } ) 9... d6 10. Nd4 { Nd4 hopes for an exchange, but we won't do it.
+We'll just castle. } 10... O-O 11. O-O { White castles, too.
+The c-pawns are bad. We'll start to target them. } 11... Na5 12. Qa4 { White defends and attacks us.
+We'll simply support the knight with the b-pawn. } 12... b6 13. Bxe5 { Attempting to diminish the pressure.
+But when we take back with the pawn, White still has problems. } 13... dxe5 14. Nf3 { The knight goes back.
+We attack the queen. } 14... Bd7 15. Qc2 { The queen retreats to c2.
+Our rook enters the open file. } 15... Rad8 16. Rfd1 { White places their rook on the file, too. } 16... Bc6 { We place our bishop actively. The c-pawns are a permanent liability. } ) 8... f6 9. exf6 { White captures.
+Our knight returns to f6, attacking the white queen. } 9... Nxf6 10. Qd3 { The queen retreats, defending the two weak c-pawns.
+We'll prepare to get our bishop out. } 10... d6 11. g3 { White can continue with a fianchetto.
+Now castling is sensible. } 11... O-O 12. Bg2 { The bishop goes to g2.
+We'll double on the half-open e-file. } 12... Re8 13. Be3 { The bishop blocks our attack on the e2-pawn.
+But we can target the bishop with our knight! } ( 13. O-O { White allows us to regain the pawn by capturing on e2.
+The queens are going to be exchanged. Let's see how this works out. } 13... Qxe2 14. Qxe2 { White recaptures.
+Our rook arrives on the seventh. } 14... Rxe2 15. Nd4 { And now White forces us to fix their structure.
+We have little choice but to take on d4. } 15... Nxd4 16. cxd4 { The pawn structure has been repaired, and White's pressure on the queenside is immense.
+Rather than defend passively, we offer our b7-pawn in order to get our remaining pieces out. } 16... Be6 17. Bxb7 { White grabs the pawn.
+We'll attack the bishop. The c4-pawn is also under fire. } 17... Rb8 18. Rab1 { White's rook defends.
+We'll take on a2. } ( 18. Bf3 { Retreating while attacking our rook. } 18... Rc2 { But we can afford to leave our rook on an active square, attacking the queenside pawns. } ) 18... Rxa2 19. Rfe1 { White attacks our bishop.
+We'll take on c4. White had set up a nasty trap. The natural reply Kf7 would have lost to 20.Rxe6 Kxe6 21.Bd5+. } 19... Bxc4 20. Bd5+ { While this check wins an exchange for White, we will have enough compensation for it in the form of pawns and piece activity.
+We take the bishop. } 20... Nxd5 21. Rxb8+ { White wins the exchange. } 21... Kf7 { We've already taken a few pawns for it, and our light-squared bishop will be very strong and unopposed. } ) 13... Ng4 14. Bg5 { Attacking our queen.
+We'll move the queen to an active location on f7, where it takes aim at both f2 and c4. } 14... Qf7 15. c5 { White tries to undermine our structure, but our pieces get active in the meantime!
+Let's hop into the center with the c6-knight! } 15... Nce5 16. Nxe5 { White exchanges a pair of knights, but leaves f2 to be taken. } 16... Qxf2+ 17. Kd2 { The king walks away. } 17... Nxe5 { We recapture. White's position has fallen apart. You should take care of business after this. } ) 6... Qe7 7. a3 { White puts pressure on our bishop 43% of the time.
+Definitely a logical move.
+This allows us to set up a trap, however. } ( 7. e3 { White prepares to develop the light-squared bishop and castle. } 7... Ngxe5 8. Nxe5 { White trades. } 8... Nxe5 9. Be2 { White will castle. } 9... a5 10. O-O { Castling. } 10... d6 11. Nb3 { The idea is to control squares around the bishop. } 11... a4 12. a3 { a3 is played either way. } ( 12. Nd4 { The knight leaves. } 12... O-O 13. Nb5 { Now if Nb5... } 13... a3 14. bxa3 { White doubles their pawns. } 14... Bc5 { We just retreat. c6 is coming. } ) 12... Bc3 13. bxc3 { White trades. } ( 13. Qc2 { The queen prefers to capture, keeping the structure sound. } 13... Bxb2 14. Qxb2 { White takes our bishop. } 14... axb3 15. c5 { c5 to undermine our defense of e5. } 15... Be6 16. cxd6 { White trades. } 16... cxd6 17. Bxe5 { The bishop captures. } 17... dxe5 18. Bd1 { White really wants to take the pawn back. } 18... Bc4 ) 13... axb3 14. Qxb3 { The queen captures our pawn. } 14... Nd7 { But we reroute our knight, where it'll dominate the destroyed queenside pawns! } ) 7... Ngxe5 8. Nxe5 { White trades.
+We recapture, obviously. } ( 8. axb4 { Grabbing on b4 is a huge blunder. } 8... Nd3# { That's a GG. } ) 8... Nxe5 9. e3 { White defends against the checkmate threat.
+Our bishop was under attack. We trade. } ( 9. Bxe5 { Another trade?
+We need to save our bishop before recapturing. } 9... Bxd2+ 10. Qxd2 { The queen recaptures.
+And our queen does likewise. } 10... Qxe5 11. e3 { White is ready to develop their 
+bishop.
+We'll prepare to fianchetto. } 11... b6 12. Rd1 { Putting pressure on d7.
+With that in mind, we push the d-pawn to d6 where it is supported by the c-pawn. } 12... d6 13. Qd5 { Proposing a trade.
+We'll move our rook and leave the onus on White to exchange queens. } 13... Rb8 14. Qxe5+ { White is in a simplifying mood!
+We recapture. } 14... dxe5 15. Be2 { White develops. Now there'll be no need to castle as we are close to the endgame.
+Black has more freedom to bring out the king. } ) 9... Bxd2+ 10. Qxd2 { The queen recaptures.
+d6 is a standard move in these positions. } 10... d6 11. Be2 { White prepares castling.
+We castle. } 11... O-O 12. O-O { And so does White.
+Our bishop is coming to b7. } 12... b6 13. b4 { White expands on the queenside. } ( 13. f3 { Perhaps an effort to make Bb7 less effective.
+We'll take steps to restrain the queenside expansion idea of b4, and prepare to attack the c4-pawn with Ba6. } 13... a5 14. b3 { White defends.
+We'll bring the bishop out. } 14... Ba6 15. Rac1 { White places themselves in a defensive position, keeping everything secured.
+We'll start to activate our rooks, placing the f8-rook on the half-open e-file and planning Ng6. } 15... Rfe8 16. Bg3 { That's why the bishop must move.
+The c4-pawn is now secure, so we'll bring our bishop to the long diagonal. } 16... Bb7 17. Rfe1 { The white rook steps to the e-file, too.
+We'll maneuver our knight to c5, in the process uncovering an attack on e3. } 17... Nd7 18. e4 { White pushes the weak pawn forward.
+Now we bring our knight to c5, attacking b3. } 18... Nc5 19. Qc3 { The queen defends. } 19... f6 { And we create a pawn wall of dark-squared pawns. We don't have a dark-squared bishop, so this is a sound strategy! } ) 13... Bb7 { We fianchetto. So from here on you should analyze this position and the plans you could organize. Keep in mind you can go Nd7/a7-a5/Ra7/Rfa8, or if you're brave, you can play f5 and g5 and attack on the kingside! } ) 4... Nxe5 5. Nh3 { The knight is headed to f4. 
+We should insist on our gambit play here, with d5! } ( 5. Nc3 { White can also develop to c3.
+We'll fianchetto. } 5... g6 6. Nh3 { The knight is developed to h3.
+Our bishop comes out. } 6... Bg7 7. Nf4 { On f4 the knight has a good home.
+Let's castle. } 7... O-O 8. Be2 { White prepares castling. } 8... d6 { And we support our knight on e5. Also, our other knight is coming to c5. } ) ( 5. f4 { Attacking our knight in the middle.
+This move is actually played 20% of the time.
+People just love attacking knights in the center with pawns.
+Let's retreat, but still allow for the g6 and fianchetto plan. } 5... Nec6 6. Nf3 { White continues with development.
+We'll prepare a pathway to get our queenside pieces out. } 6... d6 7. Bd3 { White develops their bishop, facing our kingside.
+We'll bring out our b8-knight. It can come to c5 and pester the white bishop. } 7... Nd7 8. O-O { White castles.
+We'll push the bishop back. } 8... Nc5 9. Bc2 { White wants to keep their bishop.
+Let's restrict the white queenside. } 9... a5 10. Nc3 { The knight is developed.
+We'll fianchetto. } 10... g6 11. e4 { Pushing the pawns and expanding in the center. } 11... Bg7 { The bishop is fianchettoed. We'll castle, develop the bishop, and our pieces have active squares. } ) 5... d5 6. Qxd5 { White grabs the pawn with the queen.
+Naturally, we don't exchange queens. } ( 6. cxd5 { The pawn captures.
+This is actually the most common move, played 37% of the time.
+We can now split the White pawn structure on the kingside. While this involves giving up the bishop pair, it means that when White castles kingside, the king will be more exposed than normal. } 6... Bxh3 7. gxh3 { White recaptures.
+We keep developing. } 7... Bd6 8. Nc3 { White supports their center.
+We'll castle. } 8... O-O 9. Bg2 { The bishop is placed on the diagonal supporting d5.
+We continue to play actively. } 9... Nbd7 10. O-O { White castles.
+Now that White has committed the king, we should take measures to occupy vulnerable squares in front of the castled position. } 10... Ng6 11. f4 { Play can continue with f4.
+We'll play f5, preventing White from expanding in the center with e4, and fixing the backward e-pawn. } 11... f5 12. Kh1 { The king clears a square for the rook.
+Let's bring our knight to a dangerous outpost. } 12... Nh4 13. Rg1 { The rook is placed opposite our king.
+We connect our rooks. } 13... Qe7 14. Bd2 { The bishop develops. } 14... Rae8 { And we bring another rook to the center.
+White's pawn on e3 is definitely a target, and we have great control over the e4-square, providing us with some central space. } ) 6... Qf6 7. Nf4 { The knight is transferred to f4.
+We'll attack the queen and force it away from the center. } 7... c6 8. Qd1 { White retreats to d1.
+While playing a gambit, developing is key. } 8... Bf5 9. Be2 { White prepares castling.
+We continue to develop our minor pieces. } 9... Nbd7 10. Nc3 { Developing the knight.
+We'll castle queenside, setting up potential discoveries on the d-file against the queen. } 10... O-O-O 11. O-O { White castles.
+They needed to get their king into safety but now we'll attack the queen. } 11... Nc5 12. Qe1 { The queen moves away. } 12... h5 { And we attack on the kingside! White is in a precarious position! } ) 2... c5 3. e3 { White defends the pawn and plays e3 now that the bishop is out of the pawn chain. 
+This is the most popular move, played 54% of the time.
+We'll prepare to fianchetto. } ( 3. dxc5 { Taking is also very logical. 
+It's played 8% of the time.
+But we're regaining the pawn with Na6. } 3... Na6 4. Qd4 { Trying to defend doesn't work.
+We have a check on a5. } ( 4. f3 { White wants a big center.
+We'll take on c5. } 4... Nxc5 5. e4 { e4 comes.
+We'll stake a claim to the center by playing d6. } 5... d6 6. Nc3 { White develops the knight.
+Now a6 is a good multi-purpose move, preventing any white minor piece from accessing b5, and preparing for queenside expansion and fianchettoing the c8-bishop. } 6... a6 7. Qd2 { The queen develops and prepares castling queenside.
+b5 is very natural. } 7... b5 8. O-O-O { White castles.
+We'll fianchetto the bishop. } 8... Bb7 9. Nge2 { White develops their king's knight. } 9... g6 { And now we prepare the double fianchetto. 
+All in all, it seems our pieces will have pretty good squares, and White will be taken out of their London System comfort zone, since they won't face a traditional queen's pawn opening setup.
+We can castle short and get control of the c-file. } ) 4... Qa5+ 5. Nc3 { Play can continue with developing a piece and blocking the check.
+We'll regain the pawn. } 5... Nxc5 6. b4 { This move is a fork, but we can deliver a fork of our own.
+The crafty Ne6 fits the bill. } 6... Ne6 7. Qc4 { White sidesteps.
+We'll just retreat the queen, leaving the f4-bishop under attack. } 7... Qd8 8. Be5 { It moves forward. } 8... d6 { But we can still bully it. Our pieces are quite well placed. Our bishop is coming to d7 and if white takes on f6, we'll recapture with our g-pawn, opening the file for our rook. } ) 3... g6 4. Nf3 { White continues developing the pieces normally.
+We'll complete the fianchetto. } ( 4. dxc5 { This option is always present for White. The f1-bishop already covers the a6 square, so the knight can't come out to a6 in this variation. 
+In this position, White takes only 3% of the time. } 4... Qa5+ { We'll regain the pawn with a check, though. } ) 4... Bg7 5. c3 { White continues with their London pawn structure.
+We'll prepare a second fianchetto. } 5... b6 6. Nbd2 { White develops the knight.
+We'll fianchetto. } 6... Bb7 7. Bd3 { The bishop comes out to d3.
+And we'll get castled. } 7... O-O 8. O-O { White castles.
+White usually wants to invade the e5-square so it is a good idea to  defend it now. } 8... d6 9. h3 { White gives the bishop a retreat square.
+We'll bring our knight out and support a potential pawn break with ...e5. } 9... Nbd7 10. Re1 { The rook enters the e-file, perhaps in preparation for pushing the e-pawn. 
+We can opt for a similar plan. } ( 10. a4 { White expands on the queenside. The pawn does well to control b5.
+We'll take on d4. } 10... cxd4 11. exd4 { White opens up the e-file a bit more for the rook. But here, keep an eye out: sometimes e5 is tactically warranted! } 11... e5 12. Bg5 { White pins us. } ( 12. dxe5 { White can't win a pawn because of the undefended d3-bishop.
+We recapture, opening the d-file. } 12... dxe5 13. Bxe5 { This is just an example.
+We'll exchange on e5. } 13... Nxe5 14. Nxe5 { White recaptures, defending the bishop. 
+Now we can play ...Nh5, when the white minor pieces are suddenly rather loose. } 14... Nh5 15. Ndf3 { A second knight joins the defensive chain.
+Our g7-bishop is good here, but we'll take on e5 for a very specific tactical reason. } 15... Bxe5 16. Nxe5 { White recaptures. } 16... Nf4 { And we can jump to f4, attacking the bishop and the pawn on g2. We also have dangerous ideas of Qg5. } ) 12... Qc7 { But we step out of the way and our queen is developed, our rooks are connected, and e5 is on the board! } ) 10... Re8 11. e4 { White pushes in the center as planned.
+And we'll strike back at the white center with ...e5. } 11... e5 12. dxe5 { White takes.
+We can recapture and stay active. } 12... Nxe5 13. Bxe5 { White trades off the strong knight.
+We'll take back, and the d3-bishop is momentarily under attack from our queen. } 13... dxe5 14. Qe2 { White defends the bishop. } 14... a6 { The middle game will largely consist of queenside play, now that the center is practically closed with two e-pawns facing each other. } *

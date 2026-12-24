@@ -6,9 +6,10 @@ export type HotkeyAction =
   | 'nextMove'
   | 'lastMove'
   | 'modeEdit'
-  | 'modeLearn'
-  | 'modeRecall'
+  | 'modeStudy'
   | 'toggleComments'
+  | 'expandComment'
+  | 'toggleEngine'
   | 'copyFen'
   | 'openSettings'
   | 'openShortcuts';
@@ -17,7 +18,7 @@ export type HotkeyAction =
 // the action is deliberately left unbound.
 export type Bindings = Record<HotkeyAction, string | null>;
 
-// Listed in the order the shortcuts modal shows them.
+// Listed in the order the Settings dialog's Shortcuts tab shows them.
 export const HOTKEY_GROUPS: { label: string; actions: { id: HotkeyAction; label: string }[] }[] = [
   {
     label: 'Moves',
@@ -32,14 +33,15 @@ export const HOTKEY_GROUPS: { label: string; actions: { id: HotkeyAction; label:
     label: 'Mode',
     actions: [
       { id: 'modeEdit', label: 'Edit' },
-      { id: 'modeLearn', label: 'Learn' },
-      { id: 'modeRecall', label: 'Recall' },
+      { id: 'modeStudy', label: 'Study' },
     ],
   },
   {
     label: 'Chapter',
     actions: [
       { id: 'toggleComments', label: 'Show / hide comments' },
+      { id: 'expandComment', label: 'Expand comment' },
+      { id: 'toggleEngine', label: 'Enable / disable engine' },
       { id: 'copyFen', label: 'Copy FEN' },
     ],
   },
@@ -58,9 +60,10 @@ export const DEFAULT_BINDINGS: Bindings = {
   nextMove: 'ArrowRight',
   lastMove: 'ArrowDown',
   modeEdit: 'e',
-  modeLearn: 'l',
-  modeRecall: 'r',
+  modeStudy: 't',
   toggleComments: 'c',
+  expandComment: 'x',
+  toggleEngine: 'l',
   copyFen: 'f',
   openSettings: 's',
   openShortcuts: '?',

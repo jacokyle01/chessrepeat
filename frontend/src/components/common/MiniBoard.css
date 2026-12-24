@@ -1,0 +1,30 @@
+/* A square, view-only board that fills its container's width. The board
+   graphic and pieces come from the app's theme (.blue / merida). */
+.mini-board {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 0.25rem;
+}
+
+.mini-board-cg {
+  position: absolute;
+  inset: 0;
+}
+
+/* nothing on a preview is clickable */
+.mini-board .cg-wrap,
+.mini-board cg-board {
+  cursor: inherit;
+  pointer-events: none;
+}
+
+/* chessground floors its board to a multiple of 8px and centres it, which
+   leaves a preview a pixel or two short of its box; fill it instead. */
+.mini-board cg-container {
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  transform: none;
+}

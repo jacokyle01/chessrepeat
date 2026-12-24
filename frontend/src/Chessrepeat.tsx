@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Chessground } from './components/Chessground';
 import Controls from './components/TrainingControls';
 import MobileCommentPopout from './components/MobileCommentPopout';
+import CopyFenButton from './components/CopyFenButton';
 
 import { useCallback, useEffect, useRef } from 'react';
 import Repertoire from './components/repertoire/Repertoire';
@@ -19,25 +20,20 @@ import Schedule from './components/MemorySchedule';
 import AddToRepertoireModal from './components/modals/AddToRepertoireModal';
 import PgnControls from './components/pgn/TreeControls';
 import PgnTree from './components/pgn/Tree';
-import { INITIAL_BOARD_FEN, parseFen } from 'chessops/fen';
+import { INITIAL_BOARD_FEN, INITIAL_FEN, parseFen } from 'chessops/fen';
 import { parseSan } from 'chessops/san';
 import { MantineProvider } from '@mantine/core';
 import { formatTime } from './util/time';
 import {
-  ClipboardCheck,
-  ClipboardCopy,
   FileIcon,
   FolderCog2Icon,
-  GraduationCap,
-  History,
-  Keyboard,
   MessageSquareOff,
   MessageSquareText,
   NetworkIcon,
 } from 'lucide-react';
-import SettingsModal from './components/modals/SettingsModal';
-import ShortcutsModal from './components/modals/ShortcutsModal';
+import SettingsModal, { SettingsSection } from './components/modals/SettingsModal';
 import { Header } from './components/Header';
+import { Footer } from './components/Footer';
 import { CollaboratorsPanel } from './components/collaborators/CollaboratorsPanel';
 import {
   addCollaborator as addCollaboratorService,
@@ -59,16 +55,23 @@ import {
   toDestMap,
 } from './util/chess';
 import { getNodeList } from './util/tree';
+import { commentShapes } from './util/comment';
 import { PendingPromotion } from './types/types';
 import { PromoRole, PromotionOverlay } from './components/PromotionOverlay';
 import './css/layout.css';
 import './css/chessrepeat.css';
 import { Debug } from './components/Debug';
+import ProgressBreakdown from './components/common/ProgressBreakdown';
 import { useWebsocket } from './hooks/useWebsocket';
 import { useStartup } from './hooks/useStartup';
 import { useHotkeys } from './hooks/useHotkeys';
-import { useHotkeyStore, comboParts } from './store/hotkeys';
 import { firstMove, lastMove, nextMove, prevMove } from './util/navigation';
+import { dueCount, isNewMove } from './util/userCard';
+import { useDisplayStore } from './store/display';
+import { useEngineStore } from './store/engine';
+import { searchableFen, useEngine } from './hooks/useEngine';
+import EngineAnalysis from './components/engine/EngineAnalysis';
+import SwitchButton from './components/common/Switch';
 
 //TODO we should use chessops library to get promotion role instead of regex..
 // unclear if trainingContext stores enough state to get promotion role dynamically
@@ -91,15 +94,6 @@ const segmentWidth = (ratio: number): React.CSSProperties =>
 
 const rewardPosition = (x: number, y: number): React.CSSProperties =>
   ({ '--reward-x': `${x - 5}px`, '--reward-y': `${y - 25}px` }) as React.CSSProperties;
-
-// The hover pie shares the bar's split, so it takes the same two ratios and
-// hands over the angles where each slice ends; whatever is left of the circle
-// is the "known" remainder.
-const pieSlices = (unseenRatio: number, dueRatio: number): React.CSSProperties =>
-  ({
-    '--unseen-end': `${unseenRatio * 360}deg`,
-    '--due-end': `${(unseenRatio + dueRatio) * 360}deg`,
-  }) as React.CSSProperties;
 
 //TODO better sound handling, separate sound for check?
 const SOUNDS = {
@@ -126,6 +120,7 @@ export const Chessrepeat = () => {
     setSelectedNode,
 
     trainingMethod,
+    trainableContext,
 
     updateDueCounts,
     learn,
@@ -187,33 +182,67 @@ export const Chessrepeat = () => {
     await viewUserRepertoire(username);
   };
 
-  const isTraining = trainingMethod === 'learn' || trainingMethod === 'recall';
+  const isTraining = trainingMethod === 'study';
 
   const [sounds, setSounds] = useState(SOUNDS);
   const [activeMoveId, setActiveMoveId] = useState();
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const [fenCopied, setFenCopied] = useState(false);
-  const [showComments, setShowComments] = useState(true);
+  // which tab the settings dialog opens on, or null when it's closed
+  const [settingsSection, setSettingsSection] = useState<SettingsSection | null>(null);
+  const setSettingsOpen = (open: boolean) => setSettingsSection(open ? 'algorithm' : null);
+  // The header toggle. While a move is being asked for, the display setting can
+  // have comments start out hidden instead; the toggle then reveals them for
+  // that move only, so the next question starts hidden again. A new move or a
+  // missed one has its answer on the board already, so those aren't affected.
+  const [commentsOn, setCommentsOn] = useState(true);
+  const showQuizComments = useDisplayStore((s) => s.display.showQuizComments);
+  const isQuizzing = isTraining && (userTip === 'recall' || userTip === 'alternate');
+  const hiddenByDefault = isQuizzing && !showQuizComments;
+  // the question comments were revealed for: each one is a new context object
+  const [revealedFor, setRevealedFor] = useState<typeof trainableContext | null>(null);
+  const showComments = hiddenByDefault ? revealedFor === trainableContext : commentsOn;
+  const toggleComments = () => {
+    if (hiddenByDefault) setRevealedFor(showComments ? null : trainableContext);
+    else setCommentsOn(!commentsOn);
+  };
+
+  // The engine follows the board, but sits out Study — its lines would give
+  // the answers away.
+  const engineOn = useEngineStore((s) => s.enabled);
+  const setEngineOn = useEngineStore((s) => s.setEnabled);
+  const engineLines = useEngineStore((s) => s.lines);
+  const engineFen = useEngineStore((s) => s.fen);
+  const engineActive = engineOn && !isTraining;
+  const boardFen = selectedNode?.data.fen || INITIAL_BOARD_FEN;
+  useEngine(boardFen, engineActive);
   const movesContainerRef = useRef<HTMLDivElement>(null);
 
   const scrollActiveIntoView = useCallback(() => {
     const activeEl = movesContainerRef.current?.querySelector('.active') as HTMLElement | null;
     if (!activeEl) return;
 
-    activeEl.scrollIntoView({
-      block: 'nearest',
-      inline: 'nearest',
-    });
+    // Comments come after their move, so bring those on screen first; whatever
+    // is last wins when they don't all fit. That's the move itself or, in Study,
+    // the new move or missed answer the tree adds under it — unless you've
+    // stepped back to an earlier move, which is then the one to keep in view.
+    const find = (selector: string) => movesContainerRef.current?.querySelector(selector);
+    const { selectedPath, trainableContext } = useTrainerStore.getState();
+    const targetEl = selectedPath === trainableContext?.startingPath ? find('.move.is-target') : null;
+    const targets = targetEl
+      ? [find('.comment.is-target'), activeEl, targetEl]
+      : [find('.comment.is-current'), activeEl];
+    for (const el of targets) {
+      el?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
   }, []);
 
   // Hiding or showing comments reflows the whole tree without changing any
-  // move's class, so the observer below never fires — bring the selected move
-  // back on screen by hand, a frame later so the new layout has settled.
+  // move's class, and Study can add a move to it, so the observer below never
+  // fires — bring the selected move back on screen by hand, a frame later so
+  // the new layout has settled.
   useEffect(() => {
     const frame = requestAnimationFrame(scrollActiveIntoView);
     return () => cancelAnimationFrame(frame);
-  }, [showComments, scrollActiveIntoView]);
+  }, [showComments, userTip, scrollActiveIntoView]);
 
   //TODO this can be a useEffect in PGNtree. when current move changes, adjust view
   useEffect(() => {
@@ -266,12 +295,28 @@ export const Chessrepeat = () => {
     return uci;
   };
 
-  const createShapes = (): DrawShape[] => {
+  // What the current move's comment draws. Hidden along with the comments.
+  const annotationShapes = (): DrawShape[] => {
+    if (!showComments) return [];
+    // On the position Study is training, the only arrow is the target move's.
+    if (isTraining && atLast()) return [];
+    return commentShapes(selectedNode?.data.comment);
+  };
+
+  // The app's own arrows, over whatever the comment draws.
+  const createShapes = (): DrawShape[] => [...annotationShapes(), ...appShapes()];
+
+  const appShapes = (): DrawShape[] => {
+    // the engine's best move, while its lines are for the board as shown
+    const best = engineLines[0]?.uci[0];
+    if (engineActive && best && engineFen === searchableFen(boardFen)) {
+      return [{ orig: best.slice(0, 2) as Key, dest: best.slice(2, 4) as Key, brush: 'paleBlue' }];
+    }
     if (!atLast()) return [];
     const result = [];
     if (!isEditing) {
       const uci = targetDest();
-      if (trainingMethod === 'learn' && atLast()) {
+      if (isNewMove(trainableContext) && atLast()) {
         result.push({ orig: uci[0], dest: uci[1], brush: 'green' });
       } else if (showingHint) {
         result.push({ orig: uci[0], brush: 'yellow' });
@@ -292,7 +337,7 @@ export const Chessrepeat = () => {
     // don't allow moves immediately after recall fail
     // if (userTip == 'fail') return new Map();
     // TODO fix. this is supposed to be just the move we're looking to see, e.x. for learning or correcting on fail
-    if ((trainingMethod == 'learn' || userTip == 'fail') && isAtLast) {
+    if ((isNewMove(trainableContext) || userTip == 'fail') && isAtLast) {
       const uci = targetDest();
       // calcTarget returns castling as king→rook (e1h1, e1a1). Most
       // chess UIs also accept king→two-squares (e1g1, e1c1), so when
@@ -328,6 +373,7 @@ export const Chessrepeat = () => {
      match the board's right edge instead of the card's. */
   const boardCardRef = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<{ x: number; y: number; time: string } | null>(null);
+  const showTimeOverlay = useDisplayStore((s) => s.display.showTimeOverlay);
 
   const showBoxAtSquare = (square: string, time: number) => {
     const chapter = repertoire.find((c) => c.uuid === selectedChapterId);
@@ -380,34 +426,32 @@ export const Chessrepeat = () => {
 
       if (atLast()) {
         updateDueCounts();
-        switch (trainingMethod) {
-          case 'learn':
-            learn();
+        // a new move was shown, so playing it learns it; a seen one is a quiz
+        if (isNewMove(useTrainerStore.getState().trainableContext)) {
+          learn();
+          setNextTrainablePosition();
+        } else {
+          if (userTip == 'fail') {
+            train(false);
             setNextTrainablePosition();
-            break;
-          case 'recall':
-            if (userTip == 'fail') {
-              train(false);
+            return;
+          }
+          setLastGuess(san);
+          switch (guess(san)) {
+            case 'success': {
+              const secsUntilDue = train(true);
+              // null when the move was deleted under us (train resynced instead)
+              if (secsUntilDue != null) showBoxAtSquare(to, secsUntilDue);
               setNextTrainablePosition();
-              return;
+              break;
             }
-            setLastGuess(san);
-            switch (guess(san)) {
-              case 'success': {
-                const secsUntilDue = train(true);
-                // null when the move was deleted under us (train resynced instead)
-                if (secsUntilDue != null) showBoxAtSquare(to, secsUntilDue);
-                setNextTrainablePosition();
-                break;
-              }
-              case 'alternate':
-                setUserTip('alternate');
-                break;
-              case 'failure':
-                setUserTip('fail');
-                break;
-            }
-            break;
+            case 'alternate':
+              setUserTip('alternate');
+              break;
+            case 'failure':
+              setUserTip('fail');
+              break;
+          }
         }
       }
     } else {
@@ -435,16 +479,14 @@ export const Chessrepeat = () => {
   };
 
   const copyFen = async () => {
-    const fen = selectedNode?.data.fen || INITIAL_BOARD_FEN;
-    if (!fen) return;
+    // a chapter's root holds just the piece placement; copy a complete FEN
+    const fen = boardFen === INITIAL_BOARD_FEN ? INITIAL_FEN : boardFen;
     await navigator.clipboard.writeText(fen);
-    setFenCopied(true);
-    setTimeout(() => setFenCopied(false), 1200);
   };
 
-  // Same sequence as the Learn / Recall buttons in TrainingControls.
-  const startTraining = (method: 'learn' | 'recall') => {
-    setTrainingMethod(method);
+  // Same sequence as the Study button in TrainingControls.
+  const startStudy = () => {
+    setTrainingMethod('study');
     setNextTrainablePosition();
     updateDueCounts();
   };
@@ -456,16 +498,16 @@ export const Chessrepeat = () => {
       nextMove,
       lastMove,
       modeEdit: () => setTrainingMethod('edit'),
-      modeLearn: () => startTraining('learn'),
-      modeRecall: () => startTraining('recall'),
-      toggleComments: () => setShowComments((v) => !v),
+      modeStudy: startStudy,
+      toggleComments,
+      // no-op in Study, where the engine button is hidden too
+      toggleEngine: () => !isTraining && setEngineOn(!engineOn),
       copyFen: () => void copyFen(),
       openSettings: () => setSettingsOpen(true),
-      openShortcuts: () => setShortcutsOpen(true),
+      openShortcuts: () => setSettingsSection('shortcuts'),
     },
     !pendingPromo && !showingAddToRepertoireMenu,
   );
-  const shortcutsKey = useHotkeyStore((s) => s.bindings.openShortcuts);
 
   //TODO dont try to calculate properties when we haven't initialized the repertoire yet
   return (
@@ -499,49 +541,14 @@ export const Chessrepeat = () => {
                 <div className="board-progress">
                   <div className="board-progress-bar">
                     <div
-                      className="board-progress-unseen"
-                      style={segmentWidth(chapter.unseenCount / chapter.enabledCount)}
-                    />
-                    <div
-                      className="board-progress-due"
-                      style={segmentWidth(chapter.lastDueCount / chapter.enabledCount)}
+                      className="board-progress-done"
+                      style={segmentWidth(1 - Math.min(dueCount(chapter) / chapter.enabledCount, 1))}
                     />
                   </div>
 
-                  {/* Breakdown tooltip on hover: the same split as the bar, as a
-                      pie over the chapter's total, with the counts beside it. */}
-                  <div className="board-progress-tooltip">
-                    <div
-                      className="board-progress-pie"
-                      style={pieSlices(
-                        chapter.unseenCount / chapter.enabledCount,
-                        chapter.lastDueCount / chapter.enabledCount,
-                      )}
-                    />
-                    <table>
-                      <tbody>
-                        <tr>
-                          <td className="cell-icon cell-icon-learn">
-                            <GraduationCap size={14} />
-                          </td>
-                          <td className="cell-label">To Learn</td>
-                          <td className="cell-count">{chapter.unseenCount}</td>
-                          <td className="cell-percent">
-                            {Math.round((chapter.unseenCount / chapter.enabledCount) * 100)}%
-                          </td>
-                        </tr>
-                        <tr>
-                          <td className="cell-icon cell-icon-due">
-                            <History size={14} />
-                          </td>
-                          <td className="cell-label">Due Now</td>
-                          <td className="cell-count">{chapter.lastDueCount}</td>
-                          <td className="cell-percent">
-                            {Math.round((chapter.lastDueCount / chapter.enabledCount) * 100)}%
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
+                  {/* How much is trained and due, on hover */}
+                  <div className="board-progress-tooltip progress-card">
+                    <ProgressBreakdown counts={chapter} />
                   </div>
                 </div>
               )}
@@ -567,7 +574,7 @@ export const Chessrepeat = () => {
                     orientation={chapter?.trainAs || 'white'}
                     onCancel={closePromo}
                     requiredRole={
-                      trainingMethod === 'learn'
+                      isNewMove(trainableContext)
                         ? promoRoleFromSan(useTrainerStore.getState().trainableContext?.targetMove?.data?.san)
                         : undefined
                     }
@@ -588,21 +595,12 @@ export const Chessrepeat = () => {
               <div className="controls-group">
                 <Controls />
               </div>
+              {/* On phones the move arrows live in this row in every mode
+                  (TreeControls.css shows them only below the two-column
+                  breakpoint), in place of the bar under the move tree. */}
+              <PgnControls inline />
               <MobileCommentPopout />
               <div className="control-tab">
-                <button
-                  type="button"
-                  onClick={() => setShortcutsOpen(true)}
-                  className="control-tab-btn settings-btn"
-                  aria-label="Keyboard shortcuts"
-                  title={
-                    shortcutsKey
-                      ? `Keyboard shortcuts (${comboParts(shortcutsKey).join('+')})`
-                      : 'Keyboard shortcuts'
-                  }
-                >
-                  <Keyboard size={18} />
-                </button>
                 <button
                   type="button"
                   onClick={() => setSettingsOpen(true)}
@@ -616,23 +614,13 @@ export const Chessrepeat = () => {
             </div>
           </div>
 
-          {settingsOpen && (
+          {settingsSection && (
             <>
               <div
                 className="modal-backdrop modal-backdrop-settings"
                 onClick={() => setSettingsOpen(false)}
               />
-              <SettingsModal setSettingsOpen={setSettingsOpen} />
-            </>
-          )}
-
-          {shortcutsOpen && (
-            <>
-              <div
-                className="modal-backdrop modal-backdrop-settings"
-                onClick={() => setShortcutsOpen(false)}
-              />
-              <ShortcutsModal onClose={() => setShortcutsOpen(false)} />
+              <SettingsModal setSettingsOpen={setSettingsOpen} initialSection={settingsSection} />
             </>
           )}
 
@@ -644,7 +632,7 @@ export const Chessrepeat = () => {
           {/* PGN TREE */}
           <div className="area-pgn">
             <div className="pgn-card" ref={movesContainerRef}>
-              {/* Header + tree: hidden on mobile during learn/recall */}
+              {/* Header + tree: hidden on mobile while studying */}
               <div className={`pgn-panel-body ${isTraining ? 'is-training-hidden' : ''}`}>
                 <div className="panel-header">
                   <div className="panel-icon">
@@ -656,31 +644,36 @@ export const Chessrepeat = () => {
                       {chapter?.enabledCount ?? 0} move{chapter?.enabledCount === 1 ? '' : 's'}
                     </span>
                   </div>
-                  {/* copy icon */}
+                  <CopyFenButton copyFen={copyFen} />
                   <button
                     type="button"
-                    onClick={copyFen}
-                    className={`copy-fen-btn ${fenCopied ? 'is-copied' : ''}`}
-                    aria-label="Copy FEN"
-                    title="Copy FEN"
-                  >
-                    {fenCopied ? <ClipboardCheck /> : <ClipboardCopy />}
-                    <span>copy fen</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowComments((v) => !v)}
+                    onClick={toggleComments}
                     className="toggle-comments-btn"
                     aria-pressed={!showComments}
                     aria-label={showComments ? 'Hide comments' : 'Show comments'}
                     title={showComments ? 'Hide comments' : 'Show comments'}
                   >
                     {showComments ? <MessageSquareOff /> : <MessageSquareText />}
-                    <span>{showComments ? 'hide comments' : 'show comments'}</span>
                   </button>
+                  {/* hidden in Study, where the engine sits out */}
+                  {!isTraining && (
+                    <div className={`engine-switch ${engineOn ? 'is-on' : ''}`}>
+                      <SwitchButton
+                        checked={engineOn}
+                        onChange={setEngineOn}
+                        aria-label="Engine"
+                        title={engineOn ? 'Turn engine off' : 'Turn engine on'}
+                      />
+                    </div>
+                  )}
                 </div>
+                {engineActive && <EngineAnalysis fen={boardFen} />}
                 <div className="pgn-tree-scroll">
-                  <PgnTree setActiveMoveId={setActiveMoveId} showComments={showComments} />
+                  <PgnTree
+                    setActiveMoveId={setActiveMoveId}
+                    showComments={showComments}
+                    onCommentResize={scrollActiveIntoView}
+                  />
                 </div>
               </div>
             </div>
@@ -700,11 +693,13 @@ export const Chessrepeat = () => {
               <Schedule />
             </div>
           </div>
+
+          <Footer />
         </div>
       </div>
 
       {/* +time overlay */}
-      {box && trainingMethod === 'recall' && (
+      {box && showTimeOverlay && trainingMethod === 'study' && (
         <div className="time-reward" style={rewardPosition(box.x, box.y)}>
           <div className="time-reward-label">+{box.time}</div>
         </div>

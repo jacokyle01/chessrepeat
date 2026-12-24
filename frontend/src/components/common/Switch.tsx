@@ -5,11 +5,22 @@ import "./Switch.css";
 type SwitchButtonProps = {
   checked: boolean;
   onChange: (checked: boolean) => void;
+  id?: string;
+  "aria-labelledby"?: string;
+  "aria-label"?: string;
+  title?: string;
 };
 
-export default function SwitchButton({ checked, onChange }: SwitchButtonProps) {
+export default function SwitchButton({ checked, onChange, ...rest }: SwitchButtonProps) {
   return (
-    <button onClick={() => onChange(!checked)} className={`switch ${checked ? "is-on" : ""}`}>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className={`switch ${checked ? "is-on" : ""}`}
+      {...rest}
+    >
       <div className="switch-knob" />
     </button>
   );

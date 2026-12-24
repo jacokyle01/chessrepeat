@@ -54,88 +54,95 @@ func Login(db store.Repo, firebaseProjectID string) http.HandlerFunc {
 			return
 		}
 
-		// first-time signups must pick a username. if the user doesn't
-		// exist yet and no username came in the request, bail early
-		// without writing anything — the frontend will prompt and
-		// re-submit with a username.
-		existing, err := db.FetchUser(r.Context(), claims.UID)
-		if err != nil {
-			log.Println("failed to look up user:", err)
-			w.WriteHeader(http.StatusInternalServerError)
-			return
-		}
-		if existing == nil && body.Username == "" {
-			w.Header().Set("Content-Type", "application/json")
-			json.NewEncoder(w).Encode(map[string]any{"needsUsername": true})
-			return
-		}
-
-		user := domain.User{
-			TokenID: claims.UID,
-			Email:   claims.Email,
-		}
-		if existing != nil {
-			user.Username = existing.Username
-			user.Picture = existing.Picture
-		} else {
-			candidate := strings.ToLower(strings.TrimSpace(body.Username))
-			if !isValidUsername(candidate) {
-				http.Error(w, "invalid username", http.StatusBadRequest)
-				return
-			}
-			taken, err := db.FetchUserByUsername(r.Context(), candidate)
-			if err != nil {
-				log.Println("username lookup failed:", err)
-				w.WriteHeader(http.StatusInternalServerError)
-				return
-			}
-			if taken != nil {
-				http.Error(w, "username taken", http.StatusConflict)
-				return
-			}
-			user.Username = candidate
-
-			picture := strings.TrimSpace(body.Picture)
-			if picture == "" {
-				picture = claims.Picture
-			}
-			if !isValidPictureURL(picture) {
-				http.Error(w, "invalid picture", http.StatusBadRequest)
-				return
-			}
-			user.Picture = picture
-		}
-
-		if err := db.UpsertUser(r.Context(), user); err != nil {
-			log.Println("failed to upsert user:", err)
-			w.WriteHeader(http.StatusInternalServerError)
-			return
-		}
-
-		sess, err := auth.CreateSession(r.Context(), db, user.TokenID)
-		if err != nil {
-			log.Println("failed to create session:", err)
-			w.WriteHeader(http.StatusInternalServerError)
-			return
-		}
-
-		auth.SetSessionCookies(w, sess)
-
-		// mirror GET /repertoire's shape so the client can skip a follow-up
-		// round trip: one request hydrates user + chapters + opens session.
-		chapters, err := db.FetchChaptersByOwner(r.Context(), user.TokenID)
-		if err != nil {
-			log.Println("failed to fetch chapters:", err)
-			w.WriteHeader(http.StatusInternalServerError)
-			return
-		}
-
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(struct {
-			User     domain.User                  `json:"user"`
-			Chapters []domain.ChapterTreeResponse `json:"chapters"`
-		}{User: user, Chapters: chapters})
+		completeLogin(w, r, db, claims, body.Username, body.Picture)
 	}
+}
+
+// completeLogin is what follows a verified ID token: look up or create the
+// user row (asking for a username first if it's new), open a session, and
+// reply with the same {user, chapters} shape as GET /repertoire.
+func completeLogin(w http.ResponseWriter, r *http.Request, db store.Repo, claims *auth.FirebaseClaims, username, picture string) {
+	// first-time signups must pick a username. if the user doesn't
+	// exist yet and no username came in the request, bail early
+	// without writing anything — the frontend will prompt and
+	// re-submit with a username.
+	existing, err := db.FetchUser(r.Context(), claims.UID)
+	if err != nil {
+		log.Println("failed to look up user:", err)
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+	if existing == nil && username == "" {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]any{"needsUsername": true})
+		return
+	}
+
+	user := domain.User{
+		TokenID: claims.UID,
+		Email:   claims.Email,
+	}
+	if existing != nil {
+		user.Username = existing.Username
+		user.Picture = existing.Picture
+	} else {
+		candidate := strings.ToLower(strings.TrimSpace(username))
+		if !isValidUsername(candidate) {
+			http.Error(w, "invalid username", http.StatusBadRequest)
+			return
+		}
+		taken, err := db.FetchUserByUsername(r.Context(), candidate)
+		if err != nil {
+			log.Println("username lookup failed:", err)
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		if taken != nil {
+			http.Error(w, "username taken", http.StatusConflict)
+			return
+		}
+		user.Username = candidate
+
+		pic := strings.TrimSpace(picture)
+		if pic == "" {
+			pic = claims.Picture
+		}
+		if !isValidPictureURL(pic) {
+			http.Error(w, "invalid picture", http.StatusBadRequest)
+			return
+		}
+		user.Picture = pic
+	}
+
+	if err := db.UpsertUser(r.Context(), user); err != nil {
+		log.Println("failed to upsert user:", err)
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+
+	sess, err := auth.CreateSession(r.Context(), db, user.TokenID)
+	if err != nil {
+		log.Println("failed to create session:", err)
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+
+	auth.SetSessionCookies(w, sess)
+
+	// mirror GET /repertoire's shape so the client can skip a follow-up
+	// round trip: one request hydrates user + chapters + opens session.
+	chapters, err := db.FetchChaptersByOwner(r.Context(), user.TokenID)
+	if err != nil {
+		log.Println("failed to fetch chapters:", err)
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(struct {
+		User     domain.User                  `json:"user"`
+		Chapters []domain.ChapterTreeResponse `json:"chapters"`
+	}{User: user, Chapters: chapters})
 }
 
 // CheckUsername reports whether a username is available for signup.
@@ -181,8 +188,8 @@ func isValidUsername(u string) bool { return usernameRe.MatchString(u) }
 const maxPictureURLLen = 2048
 
 // pictureHosts is where a picture may be served from: Firebase Storage
-// (uploads from the signup form) and Google's photo CDN (the picture
-// claim on a Google sign-in). Pictures are echoed to collaborators and
+// (uploads from the signup form), Google's photo CDN (the picture claim
+// on a Google sign-in) and GitHub's avatar CDN (a GitHub sign-in). Pictures are echoed to collaborators and
 // rendered in an <img>, so an arbitrary URL would let a user point
 // everyone who views their profile at a host of their choosing.
 var pictureHosts = []string{
@@ -190,6 +197,7 @@ var pictureHosts = []string{
 	".firebasestorage.app",
 	"storage.googleapis.com",
 	".googleusercontent.com",
+	"avatars.githubusercontent.com",
 }
 
 // isValidPictureURL accepts an empty picture (no avatar) or an https

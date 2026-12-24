@@ -64,7 +64,7 @@ function selectedChapterOf(repertoire: Chapter[], id: string | null): Chapter | 
 //   if
 // }
 
-import { userCard } from '../util/userCard';
+import { isNewMove, userCard } from '../util/userCard';
 export { userCard };
 
 // Cap a single move's comment. Mirrors store.MaxCommentChars on the
@@ -78,8 +78,14 @@ export const MAX_COMMENT_CHARS = 1000;
  *  constant rather than the same literal written in two places. */
 export const EXAMPLE_CHAPTER_NAME = 'Example Chapter';
 
-const EXAMPLE_PGN = `1. e4 e5 { This is an example chapter. To train your own openings, click "add" and choose a PGN (opening file) to train. chessrepeat uses spaced repetition to schedule your reviews after you learn a move. Enjoy!} 
-2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# *`;
+/** Whether a chapter name is the seeded example's. Compared loosely — the
+ *  name survives an IDB round trip and a server fetch, and an exact match
+ *  would silently drop the nudges over a stray space. */
+export const isExampleChapterName = (name: string | undefined) =>
+  (name ?? '').trim().toLowerCase() === EXAMPLE_CHAPTER_NAME.toLowerCase();
+
+const EXAMPLE_PGN = `1. e4 e5 { Welcome to chessrepeat! Click "add" to add to your repertoire —  choose from the library or import your own opening file.} 
+2. Nf3 d6 {Chessrepeat uses spaced repetition to automatically schedule reviews — this helps you learn openings more efficiently.} 3. d4 Bg4 {Register an account to save your repertoire across devices and collaborate with other players, if interested. Enjoy! } 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# *`;
 
 interface TrainerState {
   /* UI Flags */
@@ -88,6 +94,11 @@ interface TrainerState {
 
   showingAddToRepertoireMenu: boolean;
   setShowingAddToRepertoireMenu: (val: boolean) => void;
+
+  /** Bumped to shake the user tip (e.g. Study / Edit clicked with nothing in
+   *  the repertoire); the tip keys its animation off the count. */
+  tipShake: number;
+  shakeTip: () => void;
 
   repertoire: Chapter[];
   setRepertoire: (r: Chapter[]) => Promise<void>; // now async (writes per chapter)
@@ -243,6 +254,9 @@ export const useTrainerStore = create<TrainerState>()(
 
       showingAddToRepertoireMenu: false,
       setShowingAddToRepertoireMenu: (val) => set({ showingAddToRepertoireMenu: val }),
+
+      tipShake: 0,
+      shakeTip: () => set((s) => ({ tipShake: s.tipShake + 1 })),
 
       // in-memory only; loaded via hydrateRepertoireFromIDB
       repertoire: [],
@@ -510,7 +524,7 @@ export const useTrainerStore = create<TrainerState>()(
         if (!chapter) return;
         const root = chapter.root;
 
-        const maybeTrainingContext = computeNextTrainableNode(chapter.root, method, searchConfig);
+        const maybeTrainingContext = computeNextTrainableNode(chapter.root, searchConfig);
 
         if (!maybeTrainingContext) {
           set({ userTip: 'empty', selectedPath: '', selectedNode: null, trainableContext: null });
@@ -521,7 +535,8 @@ export const useTrainerStore = create<TrainerState>()(
             selectedPath: targetPath,
             selectedNode: nodeList.at(-1),
             trainableContext: maybeTrainingContext,
-            userTip: method,
+            // a new move is shown first; one you've seen before is asked
+            userTip: isNewMove(maybeTrainingContext) ? 'learn' : 'recall',
           });
         }
       },
@@ -658,7 +673,10 @@ export const useTrainerStore = create<TrainerState>()(
           return;
         }
 
-        const card = createCard();
+        // Playing the shown move counts as its first good review. A bare new
+        // card is due immediately, and study — which takes due moves as well
+        // as new ones — would ask the very move it just showed.
+        const card = reviewCard(createCard(), true);
         if (!targetNode.data.training) targetNode.data.training = {};
         targetNode.data.training[key] = card;
         chapter.unseenCount--;
@@ -729,7 +747,7 @@ export const useTrainerStore = create<TrainerState>()(
 
       guess: (san: string): TrainingOutcome => {
         // console.log('guess', san);
-        const { repertoire, selectedChapterId, selectedPath, trainableContext, trainingMethod } = get();
+        const { repertoire, selectedChapterId, trainableContext } = get();
         const chapter = selectedChapterOf(repertoire, selectedChapterId);
         if (!chapter) return;
 
@@ -738,7 +756,8 @@ export const useTrainerStore = create<TrainerState>()(
         if (pathToTrain == null) return;
 
         const trainableNodeList: ChildNode<TrainingData>[] = getNodeList(root, pathToTrain);
-        if (!trainableNodeList || trainingMethod === 'learn') return;
+        // a new move is being taught, not quizzed: there's nothing to guess
+        if (!trainableNodeList || isNewMove(trainableContext)) return;
 
         const possibleMoves = trainableNodeList.at(-1)!.children.map((_) => _.data.san);
         set({ lastGuess: san });
