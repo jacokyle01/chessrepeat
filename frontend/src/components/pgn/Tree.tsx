@@ -334,9 +334,6 @@ function MoveNode({ ctx, node, args }: { ctx: Ctx; node: TrainableNode; args: Ar
 
   const content = (
     <>
-      {isTarget && ctx.target.kind === 'answer' && (
-        <BookOpenCheckIcon className="move-target-icon" aria-label="Correct move" />
-      )}
       {withIndex && <span className="index">{renderIndex(node.data.ply, true)}</span>}
       {isTarget && ctx.target.kind === 'asked' ? (
         <span role="img" aria-label="Move to recall">
@@ -344,6 +341,9 @@ function MoveNode({ ctx, node, args }: { ctx: Ctx; node: TrainableNode; args: Ar
         </span>
       ) : (
         <San san={node.data.san} />
+      )}
+      {isTarget && ctx.target.kind === 'answer' && (
+        <BookOpenCheckIcon className="move-target-icon" aria-label="Correct move" />
       )}
     </>
   );

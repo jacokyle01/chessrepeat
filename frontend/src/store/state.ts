@@ -84,8 +84,8 @@ export const EXAMPLE_CHAPTER_NAME = 'Example Chapter';
 export const isExampleChapterName = (name: string | undefined) =>
   (name ?? '').trim().toLowerCase() === EXAMPLE_CHAPTER_NAME.toLowerCase();
 
-const EXAMPLE_PGN = `1. e4 e5 { This is an example chapter. To train your own openings, click "add" and choose a PGN (opening file) to train. chessrepeat uses spaced repetition to schedule your reviews after you learn a move. Enjoy!} 
-2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# *`;
+const EXAMPLE_PGN = `1. e4 e5 { Welcome to chessrepeat! Click "add" to add to your repertoire —  choose from the library or import your own opening file.} 
+2. Nf3 d6 {Chessrepeat uses spaced repetition to automatically schedule reviews — this helps you learn openings more efficiently.} 3. d4 Bg4 {Register an account to save your repertoire across devices and collaborate with other players, if interested. Enjoy! } 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# *`;
 
 interface TrainerState {
   /* UI Flags */

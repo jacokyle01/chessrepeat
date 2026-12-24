@@ -3,6 +3,7 @@
     "jsx": "react-jsx",        // or "react" if using React <17
     "module": "esnext",
     "target": "es6",
+    "lib": ["es2022", "dom", "dom.iterable"],
     "moduleResolution": "node",
     "allowJs": true,
     "checkJs": false,

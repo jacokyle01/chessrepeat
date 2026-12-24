@@ -91,8 +91,8 @@
 }
 
 /* The move Study adds past the current position. After a miss it's the correct
-   move, in blue; before a new move is played it's a grayed, dashed placeholder, and
-   so is the question mark standing in for a move being asked.
+   move, in blue; before a new move is played it's gray, and so is the question mark
+   standing in for a move being asked. All of them are dashed.
    It can't be clicked, so it doesn't respond to the pointer. */
 .move.is-target {
   cursor: default;
@@ -113,6 +113,9 @@
 .tree-body .move.is-upcoming,
 .tree-body .move.is-asked {
   color: var(--c-gray-500);
+}
+
+.tree-body .move.is-target {
   outline: 1px dashed var(--c-gray-400);
   outline-offset: -2px;
   border-radius: 0.375rem;
@@ -122,7 +125,7 @@
   flex-shrink: 0;
   width: 1rem;
   height: 1rem;
-  margin-right: 0.375rem;
+  margin-left: 0.375rem;
 }
 
 /* the move whose context menu is currently open */

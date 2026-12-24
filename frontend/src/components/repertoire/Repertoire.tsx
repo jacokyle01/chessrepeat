@@ -13,13 +13,12 @@ import {
   LucideCloudUpload,
   LucideRepeat,
   LucideRepeat2,
-  LucideUpload,
   PlusIcon,
   SquareArrowOutUpRightIcon,
   Settings,
 } from 'lucide-react';
 import { useStore } from 'zustand';
-import { isExampleChapterName, useTrainerStore } from '../../store/state';
+import { useTrainerStore } from '../../store/state';
 import DownloadModal from '../modals/DownloadModal';
 import ChapterDownloadModal from '../modals/ChapterDownloadModal';
 import EditChapterModal from '../modals/EditChapterModal';
@@ -33,19 +32,9 @@ import { useThemeStore } from '../../store/theme';
 import { dueCount } from '../../util/userCard';
 import { viewUserRepertoire } from '../../services/collaborators';
 import { useMediaQuery, PHONE_QUERY } from '../../hooks/useMediaQuery';
-import BeckonLine from '../common/BeckonLine';
+import AddButton from './AddButton';
 import './Repertoire.css';
 
-
-/**
- * Once the example chapter has been studied dry, the next step is bringing in
- * your own openings: the line around Study moves over to the add button.
- */
-const usePromptAdd = () =>
-  useTrainerStore((s) => {
-    const chapter = s.repertoire.find((c) => c.uuid === s.selectedChapterId);
-    return s.trainingMethod === 'study' && s.userTip === 'empty' && isExampleChapterName(chapter?.name);
-  });
 
 const pct = (count: number, total: number) => (total ? Math.min(count / total, 1) * 100 : 0);
 
@@ -245,7 +234,6 @@ const RepertoirePanel: React.FC<PanelProps> = ({ onOpenCollaborators, onClose })
 
   const repertoire = useTrainerStore().repertoire;
   const repertoireAuthor = useTrainerStore().repertoireAuthor;
-  const setShowingAddToRepertoireMenu = useTrainerStore((s) => s.setShowingAddToRepertoireMenu);
   const isAuth = useAuthStore().isAuthenticated(); // TODO don't use auth state to keep track of network connection
   const authUsername = useAuthStore().user?.username;
   const viewingOther = !!repertoireAuthor && !!authUsername && repertoireAuthor !== authUsername;
@@ -254,7 +242,6 @@ const RepertoirePanel: React.FC<PanelProps> = ({ onOpenCollaborators, onClose })
   const [isDownloadOpen, setIsDownloadOpen] = useState(false);
 
   const isEmpty = repertoire.length === 0;
-  const promptAdd = usePromptAdd();
 
   repertoire.forEach((entry) => {
     if (entry.trainAs == 'white') whiteEntries.push(entry);
@@ -297,17 +284,7 @@ const RepertoirePanel: React.FC<PanelProps> = ({ onOpenCollaborators, onClose })
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowingAddToRepertoireMenu(true)}
-          aria-label="Add to repertoire"
-          title="Add to repertoire"
-          className="panel-action repertoire-add-btn"
-        >
-          <LucideUpload size={18} />
-          <span className="chapter-btn-label">add</span>
-          {(isEmpty || promptAdd) && <BeckonLine />}
-        </button>
+        <AddButton labelClassName="chapter-btn-label" />
 
         <button
           type="button"
@@ -410,11 +387,8 @@ const CurrentChapterBar = ({ onOpen }: { onOpen: () => void }) => {
   const isDark = useThemeStore((s) => s.theme === 'dark');
   const repertoire = useTrainerStore((s) => s.repertoire);
   const selectedChapterId = useTrainerStore((s) => s.selectedChapterId);
-  const setShowingAddToRepertoireMenu = useTrainerStore((s) => s.setShowingAddToRepertoireMenu);
   const chapter = repertoire.find((c) => c.uuid === selectedChapterId);
   const SideKing = chapter ? kingFor(chapter.trainAs, isDark) : null;
-  const isEmpty = repertoire.length === 0;
-  const promptAdd = usePromptAdd();
 
   return (
     <div className="repertoire-current">
@@ -442,17 +416,7 @@ const CurrentChapterBar = ({ onOpen }: { onOpen: () => void }) => {
           {chapter && <ChapterProgress entry={chapter} />}
         </span>
       </span>
-      <button
-        type="button"
-        className="panel-action repertoire-add-btn"
-        onClick={() => setShowingAddToRepertoireMenu(true)}
-        aria-label="Add to repertoire"
-        title="Add to repertoire"
-      >
-        <LucideUpload size={18} />
-        <span>add</span>
-        {(isEmpty || promptAdd) && <BeckonLine />}
-      </button>
+      <AddButton />
     </div>
   );
 };
