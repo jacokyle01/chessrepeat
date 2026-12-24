@@ -331,9 +331,12 @@ export const Chessrepeat = () => {
   //TODO cleaner logic, reuse fenToDests w/ EDIT
   //TODO should be in util file
   const calculateDests = () => {
+    // Editing allows any legal move. The training context can still be set from
+    // an earlier Study, so this has to come before anything that reads it.
+    if (isEditing) return fenToDests(selectedNode?.data.fen || initial);
     const isAtLast = atLast();
     // don't allow moves if user isn't on trainable move
-    if (trainingMethod != 'edit' && !isAtLast) return new Map();
+    if (!isAtLast) return new Map();
     // don't allow moves immediately after recall fail
     // if (userTip == 'fail') return new Map();
     // TODO fix. this is supposed to be just the move we're looking to see, e.x. for learning or correcting on fail

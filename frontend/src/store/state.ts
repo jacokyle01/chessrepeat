@@ -589,13 +589,17 @@ export const useTrainerStore = create<TrainerState>()(
         set({ dueTimes: dueSummary, repertoire });
       },
 
+      // Back to the start of the selected chapter. selectedNode has to be its
+      // root, not null: re-choosing the chapter that's already selected changes
+      // nothing else that would set it, and makeMove ignores moves without one.
       clearChapterContext: () => {
+        const { repertoire, selectedChapterId } = get();
         set({
           trainingMethod: null,
           selectedPath: '',
           userTip: 'empty',
           cbConfig: { lastMove: undefined, drawable: { shapes: [] } },
-          selectedNode: null,
+          selectedNode: selectedChapterOf(repertoire, selectedChapterId)?.root ?? null,
           trainableContext: null,
         });
       },

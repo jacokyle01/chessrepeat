@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { XIcon, UserPlusIcon } from 'lucide-react';
 import type { Collaborator, CollaboratorPermission } from '../../services/collaborators';
 import ToggleGroup from '../common/ToggleGroup';
@@ -62,7 +63,9 @@ export function CollaboratorsPanel({
     setTimeout(() => setAddMsg(null), 2500);
   };
 
-  return (
+  // Portalled to <body> so it lands above the phone repertoire picker it's
+  // opened from: the two scrims share a z-index, so the later one wins.
+  return createPortal(
     <div className="modal-scrim modal-scrim-top" onClick={onClose}>
       <div className="modal-card modal-card-md" onClick={(e) => e.stopPropagation()}>
         <div className="modal-card-header">
@@ -184,6 +187,7 @@ export function CollaboratorsPanel({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
