@@ -3,7 +3,8 @@
 //
 // The PGNs live in ./library/<id>.pgn and are fetched only when a chapter is
 // added, so the ~2 MB of annotated lines stays out of the main bundle. To add
-// one, drop its PGN in ./library and append an entry here with the same id.
+// one, drop its PGN in ./library, append an entry here with the same id, and
+// run scripts/library-images.mjs to draw its card's board (./library/<id>.webp).
 
 export type Author = { title?: string; name: string };
 
@@ -13,7 +14,7 @@ export type PremadeRepertoire = {
   trainAs: 'white' | 'black';
   description: string;
   /** Where the opening starts, as SAN moves from the initial position — the
-      position its library card shows. */
+      position its library card's image shows (redraw it on a change). */
   preview: string;
   /** Moves you'd train — the trainAs side's moves in the PGN, as the
       chapter's move count will read once added. Keep in step with the file. */
@@ -25,6 +26,16 @@ export type PremadeRepertoire = {
 };
 
 const pgnFiles = import.meta.glob<string>('./library/*.pgn', { query: '?raw', import: 'default' });
+
+// URLs only; `no-inline` keeps small images as files rather than base64 in the bundle
+const boardImages = import.meta.glob<string>('./library/*.webp', {
+  query: '?url&no-inline',
+  import: 'default',
+  eager: true,
+});
+
+/** The image of a library chapter's starting position. */
+export const premadeBoardImage = (id: string): string | undefined => boardImages[`./library/${id}.webp`];
 
 /** The PGN text of a library chapter, loaded on demand. */
 export const loadPremadePgn = async (id: string): Promise<string> => {

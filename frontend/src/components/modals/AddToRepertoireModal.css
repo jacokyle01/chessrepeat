@@ -290,7 +290,7 @@
   color: var(--c-gray-500);
 }
 
-/* three cards a row; two, then one, as the dialog narrows */
+/* three cards a row; two as the dialog narrows, phones included */
 .add-rep-premade-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -304,12 +304,6 @@
 @media (max-width: 52rem) {
   .add-rep-premade-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 30rem) {
-  .add-rep-premade-grid {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -364,40 +358,15 @@
   min-width: 0;
 }
 
-/* The start position, full width under the name. Pushed down the
-   card, so the boards line up across a row however long the names run; its preview eye sits centred on the board's top-right corner. */
+/* The start position, full width under the name. Pushed down the card, so the
+   boards line up across a row however long the names run. */
 .add-rep-premade-board {
-  position: relative;
   display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
   margin-top: auto;
-  cursor: zoom-in;
-}
-
-.add-rep-premade-peek {
-  position: absolute;
-  top: 0;
-  right: 0;
-  z-index: 3;
-  display: flex;
-  padding: 0.25rem;
-  border-radius: 50%;
-  background: var(--c-brand-blue);
-  color: #fff;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.15);
-  transform: translate(50%, -50%);
-  opacity: 0;
-  transition: opacity 150ms;
-  pointer-events: none;
-}
-
-.add-rep-premade-peek svg {
-  width: 0.875rem;
-  height: 0.875rem;
-}
-
-/* only there while the pointer is on the board and it's shuffling */
-.add-rep-premade-board.is-previewing .add-rep-premade-peek {
-  opacity: 1;
+  border-radius: 0.25rem;
 }
 
 /* Round plus centred on the card's top-left corner; a solid blue tick when
@@ -490,6 +459,37 @@
   letter-spacing: 0.03em;
   line-height: 1.3;
   color: var(--c-on-accent);
+}
+
+/* phones: two small cards a row, so everything on them tightens */
+@media (max-width: 30rem) {
+  .add-rep-body > * {
+    width: calc(100cqi - 2rem);
+  }
+
+  .add-rep-premade-grid {
+    gap: 0.875rem 0.625rem;
+  }
+
+  .add-rep-premade {
+    gap: 0.375rem;
+    padding: 0.5rem;
+  }
+
+  /* no room beside the name for the count: it goes on a line below */
+  .add-rep-premade-head {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+  }
+
+  .add-rep-premade-head .add-rep-premade-name {
+    flex: 1 0 calc(100% - 1.5rem);
+    font-size: 0.8125rem;
+  }
+
+  .add-rep-premade-author {
+    font-size: 0.75rem;
+  }
 }
 
 /* ---------- signed-out notice ---------- */
