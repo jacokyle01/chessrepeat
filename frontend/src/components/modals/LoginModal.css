@@ -321,3 +321,61 @@
   color: var(--c-slate-500);
   cursor: not-allowed;
 }
+
+/* ---------- phones ----------
+   The card sits near the top, leaving room for the keyboard, and everything
+   tappable is about 44px tall. */
+@media (max-width: 30rem) {
+  .simple-modal-scrim.login-scrim {
+    padding: 0.75rem 0.75rem 1rem;
+  }
+
+  .login-scrim .simple-modal-card {
+    padding: 1.25rem;
+  }
+
+  .login-scrim .simple-modal-close {
+    padding: 0.75rem;
+    top: 0.25rem;
+    right: 0.25rem;
+  }
+
+  .login-tabs .segmented-btn,
+  .login-provider-btn,
+  .login-form input,
+  .login-username-field input,
+  .login-secondary-btn,
+  .login-submit {
+    min-height: 2.75rem;
+  }
+
+  .login-provider-btn,
+  .login-submit {
+    font-size: 1rem;
+  }
+
+  .login-form {
+    gap: 0.625rem;
+  }
+
+  .login-link {
+    padding: 0.75rem 0.5rem;
+    font-size: 0.875rem;
+  }
+
+  .login-message,
+  .login-note {
+    font-size: 0.8125rem;
+  }
+
+  /* bleeds to the card's edges, so it follows the card's padding */
+  .login-switch {
+    margin: 0.75rem -1.25rem -1.25rem;
+    padding: 0.25rem 1.25rem;
+    font-size: 0.875rem;
+  }
+
+  .login-switch button {
+    padding: 0.75rem 0.25rem;
+  }
+}

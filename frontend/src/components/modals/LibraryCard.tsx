@@ -1,21 +1,13 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckIcon, EyeIcon, PlusIcon } from 'lucide-react';
-import type { PremadeRepertoire } from '../../data/premadeRepertoires';
-import { chapterPositions, positionAfter, type PreviewPosition } from '../../util/libraryPreview';
+import React from 'react';
+import { CheckIcon, PlusIcon } from 'lucide-react';
+import { premadeBoardImage, type PremadeRepertoire } from '../../data/premadeRepertoires';
 import { useThemeStore } from '../../store/theme';
 import { kingFor } from '../common/sideKing';
-import MiniBoard from '../common/MiniBoard';
-
-// how long each random position stays up while the card is hovered
-const SHUFFLE_MS = 1400;
 
 /**
  * One library opening, top to bottom: its side (the repertoire's king
- * glyph), name and move count; a board showing where it starts; then who
- * wrote it. While the pointer is over the board
- * — an eye appears on its corner — it shuffles through random positions
- * from the opening's whole tree (loaded on first hover, then cached), and
- * settles back on the start when the pointer leaves.
+ * glyph), name and move count; an image of the position it starts from; then
+ * who wrote it.
  */
 const LibraryCard: React.FC<{
   opening: PremadeRepertoire;
@@ -25,37 +17,6 @@ const LibraryCard: React.FC<{
   const authors = r.authors ?? [];
   const isDark = useThemeStore((s) => s.theme === 'dark');
   const SideKing = kingFor(r.trainAs, isDark);
-  const start = useMemo(() => positionAfter(r.preview), [r.preview]);
-  const [shown, setShown] = useState<PreviewPosition>(start);
-  const [hovering, setHovering] = useState(false);
-  const lastIndex = useRef(-1);
-
-  useEffect(() => {
-    if (!hovering) {
-      setShown(start);
-      return;
-    }
-    let timer: number | undefined;
-    let cancelled = false;
-    chapterPositions(r.id)
-      .then((positions) => {
-        if (cancelled || positions.length === 0) return;
-        const pick = () => {
-          // never the same position twice running
-          let i = Math.floor(Math.random() * positions.length);
-          if (positions.length > 1 && i === lastIndex.current) i = (i + 1) % positions.length;
-          lastIndex.current = i;
-          setShown(positions[i]);
-        };
-        pick();
-        timer = window.setInterval(pick, SHUFFLE_MS);
-      })
-      .catch(() => {}); // the start position stays up
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
-  }, [hovering, r.id, start]);
 
   return (
     <button
@@ -81,17 +42,16 @@ const LibraryCard: React.FC<{
         </span>
       </span>
 
-      {/* the opening's start; hovering the board shuffles through its tree */}
-      <span
-        className={`add-rep-premade-board ${hovering ? 'is-previewing' : ''}`}
-        onMouseEnter={() => setHovering(true)}
-        onMouseLeave={() => setHovering(false)}
-      >
-        <MiniBoard fen={shown.fen} lastMove={shown.lastMove} orientation={r.trainAs} />
-        <span className="add-rep-premade-peek" aria-hidden="true">
-          <EyeIcon />
-        </span>
-      </span>
+      {/* decorative: the name says which opening it is */}
+      <img
+        className="add-rep-premade-board"
+        src={premadeBoardImage(r.id)}
+        alt=""
+        width={480}
+        height={480}
+        loading="lazy"
+        decoding="async"
+      />
 
       {/* One line, kept even when empty so the boards align across a row.
           Co-authors go by surname to fit; the tooltip has the full names. */}

@@ -421,6 +421,17 @@ textarea::placeholder {
   color: var(--c-gray-400);
 }
 
+/* iOS zooms the page in when a field with text under 16px takes focus, and
+   doesn't zoom back out. Touch screens get 16px in every field; !important
+   because each component sets its own smaller size. */
+@media (hover: none) and (pointer: coarse) {
+  input:not([type='range'], [type='file'], [type='checkbox'], [type='radio']),
+  textarea,
+  select {
+    font-size: max(1rem, 16px) !important;
+  }
+}
+
 fieldset,
 legend {
   margin: 0;

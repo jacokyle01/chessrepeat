@@ -11,7 +11,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 100vh;
+  /* dvh, matching .app-root: on iOS 100vh includes the area behind the browser
+     toolbars, and centering in that taller box pushes the header down. */
+  height: 100dvh;
 }
 
 .app-root {

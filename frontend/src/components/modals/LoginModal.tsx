@@ -374,6 +374,7 @@ export function LoginModal() {
             name="email"
             autoComplete="email"
             placeholder="email"
+            aria-label="Email"
             value={loginEmail}
             onChange={(e) => setLoginEmail(e.target.value)}
             required
@@ -384,6 +385,7 @@ export function LoginModal() {
             name="password"
             autoComplete="current-password"
             placeholder="password"
+            aria-label="Password"
             value={loginPassword}
             onChange={(e) => setLoginPassword(e.target.value)}
             required
@@ -407,6 +409,7 @@ export function LoginModal() {
             name="email"
             autoComplete="email"
             placeholder="email"
+            aria-label="Email"
             value={regEmail}
             onChange={(e) => setRegEmail(e.target.value)}
             required
@@ -417,6 +420,7 @@ export function LoginModal() {
             name="new-password"
             autoComplete="new-password"
             placeholder={`password (${MIN_PASSWORD}+ characters)`}
+            aria-label={`Password, at least ${MIN_PASSWORD} characters`}
             value={regPassword}
             onChange={(e) => setRegPassword(e.target.value)}
             minLength={MIN_PASSWORD}
@@ -448,6 +452,7 @@ export function LoginModal() {
             name="email"
             autoComplete="email"
             placeholder="email"
+            aria-label="Email"
             value={resetEmail}
             onChange={(e) => setResetEmail(e.target.value)}
             required
@@ -491,6 +496,9 @@ export function LoginModal() {
                     type="text"
                     autoFocus
                     autoComplete="username"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
                     value={pendingUsername}
                     onChange={(e) => setPendingUsername(e.target.value)}
                     placeholder="username"

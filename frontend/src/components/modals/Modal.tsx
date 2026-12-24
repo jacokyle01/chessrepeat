@@ -17,7 +17,7 @@ export const Modal: React.FC<{
   if (!open) return null;
   return (
     <div className={`simple-modal-scrim ${scrimClassName}`}>
-      <div className={`simple-modal-card ${cardClassName}`}>
+      <div className={`simple-modal-card ${cardClassName}`} role="dialog" aria-modal="true" aria-label={title}>
         <h2>{title}</h2>
         <div>{children}</div>
         <button onClick={onClose} className="simple-modal-close" aria-label="Close" type="button">
