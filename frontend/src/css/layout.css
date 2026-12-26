@@ -484,20 +484,18 @@
 
 /* scale training-controls buttons with the board width via container queries.
    id selector (#training-controls) outranks Tailwind utility classes. */
-#training-controls button,
-#comment-popout-btn {
+#training-controls button {
   font-size: clamp(0.7rem, 2.75cqi, 1.125rem);
   padding: clamp(0.25rem, 1.25cqi, 0.5rem) clamp(0.5rem, 2.75cqi, 1rem);
   gap: clamp(0.25rem, 1.25cqi, 0.5rem);
 }
 
-#training-controls button svg:not(.beckon-line),
-#comment-popout-btn svg {
+#training-controls button svg:not(.beckon-line) {
   width: clamp(14px, 4.25cqi, 22px);
   height: clamp(14px, 4.25cqi, 22px);
 }
 
-/* The Study/Edit group, the comment popout and the settings button all
+/* The Study/Edit group, the settings button and the comment button all
    sit under the board card as segmented controls: an unoutlined recessed
    track with the selected segment raised out of it as a white chip. */
 /* The padding is what separates the raised chip from the track's edge: the
@@ -514,8 +512,8 @@
   background: var(--c-recessed);
 }
 
-/* The transparent border keeps the comment tab (the one segment that does
-   carry an outline) the same size as the rest, so the chip measured off a
+/* The transparent border keeps the comment button (which is outlined while
+   its bubble is open) the same size as the rest, so the chip measured off a
    button never jumps. */
 .control-tab-btn {
   position: relative;

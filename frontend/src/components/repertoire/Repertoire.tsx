@@ -5,6 +5,9 @@ import {
   ArrowLeftIcon,
   BookOpenIcon,
   ChartColumn,
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
   BookPlus,
   DownloadIcon,
   FilePlus2Icon,
@@ -14,10 +17,8 @@ import {
   LucideRepeat,
   LucideRepeat2,
   PlusIcon,
-  SquareArrowOutUpRightIcon,
   Settings,
 } from 'lucide-react';
-import { useStore } from 'zustand';
 import { useTrainerStore } from '../../store/state';
 import DownloadModal from '../modals/DownloadModal';
 import ChapterDownloadModal from '../modals/ChapterDownloadModal';
@@ -37,6 +38,21 @@ import './Repertoire.css';
 
 
 const pct = (count: number, total: number) => (total ? Math.min(count / total, 1) * 100 : 0);
+
+/** The order chapters are listed and stepped through: white's, then black's. */
+const inListOrder = (repertoire: Chapter[]): Chapter[] => [
+  ...repertoire.filter((c) => c.trainAs === 'white'),
+  ...repertoire.filter((c) => c.trainAs !== 'white'),
+];
+
+//TODO dont change if already on this chapter..
+//TODO dont clear all chapter context? maybe dont change trainingMethod
+const selectChapter = (id: string) => {
+  const { setSelectedChapterId, clearChapterContext, updateDueCounts } = useTrainerStore.getState();
+  setSelectedChapterId(id);
+  clearChapterContext();
+  updateDueCounts();
+};
 
 const MoveCount = ({ entry }: { entry: Chapter }) => (
   <span className="chapter-move-count">
@@ -105,9 +121,6 @@ const ChapterProgress = ({ entry }: { entry: Chapter }) => {
 
 export const ChapterRow = ({ entry, index, onChosen }: { entry: Chapter; index: number; onChosen?: () => void }) => {
   const isDark = useThemeStore((s) => s.theme === 'dark');
-  const setSelectedChapterId = useStore(useTrainerStore, (s) => s.setSelectedChapterId);
-  const clearChapterContext = useTrainerStore((s) => s.clearChapterContext);
-  const updateDueCounts = useTrainerStore().updateDueCounts;
   const selectedChapterId = useTrainerStore().selectedChapterId;
   // Rename / delete live in a modal opened from the gear at the end of the
   // row; the download button beside it opens this chapter's download modal.
@@ -117,12 +130,8 @@ export const ChapterRow = ({ entry, index, onChosen }: { entry: Chapter; index: 
   const isSelected = selectedChapterId === entry.uuid;
   const SideKing = kingFor(entry.trainAs, isDark);
 
-  //TODO dont change if already on this chapter..
-  //TODO dont clear all chapter context? maybe dont change trainingMethod
   const handleChangeChapter = () => {
-    setSelectedChapterId(entry.uuid);
-    clearChapterContext();
-    updateDueCounts();
+    selectChapter(entry.uuid);
     onChosen?.();
   };
 
@@ -229,9 +238,6 @@ type PanelProps = RepertoireProps & {
 };
 
 const RepertoirePanel: React.FC<PanelProps> = ({ onOpenCollaborators, onClose }) => {
-  const whiteEntries: Chapter[] = [];
-  const blackEntries: Chapter[] = [];
-
   const repertoire = useTrainerStore().repertoire;
   const repertoireAuthor = useTrainerStore().repertoireAuthor;
   const isAuth = useAuthStore().isAuthenticated(); // TODO don't use auth state to keep track of network connection
@@ -242,11 +248,6 @@ const RepertoirePanel: React.FC<PanelProps> = ({ onOpenCollaborators, onClose })
   const [isDownloadOpen, setIsDownloadOpen] = useState(false);
 
   const isEmpty = repertoire.length === 0;
-
-  repertoire.forEach((entry) => {
-    if (entry.trainAs == 'white') whiteEntries.push(entry);
-    else blackEntries.push(entry);
-  });
 
   return (
     <div id="repertoire" className={`repertoire-card ${onClose ? 'is-picker' : ''}`}>
@@ -328,7 +329,7 @@ const RepertoirePanel: React.FC<PanelProps> = ({ onOpenCollaborators, onClose })
         {/* One list rather than a section per side: each row carries its own
             king, so the white chapters simply come first. */}
         <div className="repertoire-group">
-          {[...whiteEntries, ...blackEntries].map((entry, index) => (
+          {inListOrder(repertoire).map((entry, index) => (
             <ChapterRow key={entry.uuid} entry={entry} index={index} onChosen={onClose} />
           ))}
         </div>
@@ -340,8 +341,8 @@ const RepertoirePanel: React.FC<PanelProps> = ({ onOpenCollaborators, onClose })
 };
 
 /**
- * The repertoire panel. On phones it collapses to a single bar naming the
- * selected chapter; tapping it opens the full panel as a modal to choose
+ * The repertoire panel. On phones it collapses to a stepper through the
+ * chapters; tapping the chapter's name opens the full panel as a modal to choose
  * another (or add, download, share, rename, delete).
  */
 const Repertoire: React.FC<RepertoireProps> = (props) => {
@@ -379,43 +380,70 @@ const Repertoire: React.FC<RepertoireProps> = (props) => {
 };
 
 /**
- * Phone stand-in for the panel: the selected chapter, with a pop-out button
- * in the header icon's place to open the full repertoire (to choose another
- * chapter) and a button to add to it.
+ * Phone stand-in for the panel: arrows step to the previous / next chapter,
+ * and the selected chapter's name between them opens the full repertoire.
  */
 const CurrentChapterBar = ({ onOpen }: { onOpen: () => void }) => {
   const isDark = useThemeStore((s) => s.theme === 'dark');
   const repertoire = useTrainerStore((s) => s.repertoire);
   const selectedChapterId = useTrainerStore((s) => s.selectedChapterId);
-  const chapter = repertoire.find((c) => c.uuid === selectedChapterId);
+
+  const chapters = inListOrder(repertoire);
+  // -1 with nothing selected, which leaves "next" pointing at the first
+  const index = chapters.findIndex((c) => c.uuid === selectedChapterId);
+  const chapter = chapters[index];
+  const prev = chapters[index - 1];
+  const next = chapters[index + 1];
   const SideKing = chapter ? kingFor(chapter.trainAs, isDark) : null;
 
   return (
     <div className="repertoire-current">
       <button
         type="button"
-        className="panel-icon repertoire-back-btn"
+        className="chapter-step-btn"
+        onClick={() => selectChapter(prev.uuid)}
+        disabled={!prev}
+        aria-label="Previous chapter"
+        title={prev?.name}
+      >
+        <ChevronLeftIcon size={22} />
+      </button>
+
+      <button
+        type="button"
+        className="repertoire-current-open"
         onClick={onOpen}
         aria-haspopup="dialog"
-        aria-label="View repertoire"
         title="View repertoire"
       >
-        <SquareArrowOutUpRightIcon />
-      </button>
-      <span className="repertoire-current-text">
         <span className="repertoire-current-name">
-          <span className="chapter-label">
-            {SideKing && (
-              <span className="chapter-side" title={`Trained as ${chapter!.trainAs}`}>
-                <SideKing />
-              </span>
-            )}
-            <span className="repertoire-current-title">{chapter ? chapter.name : 'No chapter selected'}</span>
-            {chapter && <MoveCount entry={chapter} />}
-          </span>
-          {chapter && <ChapterProgress entry={chapter} />}
+          {SideKing && (
+            <span className="chapter-side" title={`Trained as ${chapter.trainAs}`}>
+              <SideKing />
+            </span>
+          )}
+          <span className="repertoire-current-title">{chapter ? chapter.name : 'No chapter selected'}</span>
+          <ChevronDownIcon size={16} className="repertoire-current-caret" />
         </span>
-      </span>
+        {chapter && (
+          <span className="repertoire-current-meta">
+            {index + 1} / {chapters.length}
+            <ChapterProgress entry={chapter} />
+          </span>
+        )}
+      </button>
+
+      <button
+        type="button"
+        className="chapter-step-btn"
+        onClick={() => selectChapter(next.uuid)}
+        disabled={!next}
+        aria-label="Next chapter"
+        title={next?.name}
+      >
+        <ChevronRightIcon size={22} />
+      </button>
+
       <AddButton />
     </div>
   );

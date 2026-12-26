@@ -602,7 +602,6 @@ export const Chessrepeat = () => {
                   (TreeControls.css shows them only below the two-column
                   breakpoint), in place of the bar under the move tree. */}
               <PgnControls inline />
-              <MobileCommentPopout />
               <div className="control-tab">
                 <button
                   type="button"
@@ -614,6 +613,7 @@ export const Chessrepeat = () => {
                   <FolderCog2Icon size={18} />
                 </button>
               </div>
+              <MobileCommentPopout />
             </div>
           </div>
 

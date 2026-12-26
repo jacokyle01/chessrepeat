@@ -1,128 +1,165 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { XIcon, MessageSquareShare, MessageSquareTextIcon } from 'lucide-react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { MessageSquareTextIcon, PencilIcon } from 'lucide-react';
 import { useTrainerStore, MAX_COMMENT_CHARS } from '../store/state';
 import { commentText } from '../util/comment';
-import './modals/modals.css';
 import './MobileCommentPopout.css';
 
 /**
- * Mobile-only affordance shown while studying when the current move
- * carries a comment. On phones the PGN tree (where comments normally live)
- * is hidden, so this surfaces the comment as a tab between the
- * Study/Edit pills and the settings pill. Tapping it opens a modal
- * to read and edit the comment.
+ * Phone-only slot at the far right of the row under the board. On phones the
+ * PGN tree (where comments normally live) is hidden while studying, so when
+ * the current move carries a comment a button appears here, and tapping it
+ * pops the comment out of the button as a bubble to read or edit.
+ *
+ * The slot itself is always rendered, so the rest of the row keeps its place
+ * whether or not a move has a comment.
  */
 const MobileCommentPopout: React.FC = () => {
   const trainingMethod = useTrainerStore((s) => s.trainingMethod);
   const selectedNode = useTrainerStore((s) => s.selectedNode);
   const selectedPath = useTrainerStore((s) => s.selectedPath) || '';
-  const setCommentAt = useTrainerStore((s) => s.setCommentAt);
+  const selectedChapterId = useTrainerStore((s) => s.selectedChapterId);
 
   const comment: string = (selectedNode as any)?.data?.comment ?? '';
+  // a comment that's only arrows and highlights has nothing to read
+  const hasComment = trainingMethod === 'study' && !!commentText(comment);
 
+  return (
+    <div className="comment-slot">
+      {/* keyed on the move, so moving on closes the bubble */}
+      {hasComment && (
+        <CommentBubble key={`${selectedChapterId}:${selectedPath}`} comment={comment} path={selectedPath} />
+      )}
+    </div>
+  );
+};
+
+const CommentBubble = ({ comment, path }: { comment: string; path: string }) => {
+  const setCommentAt = useTrainerStore((s) => s.setCommentAt);
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState(comment);
+  // the text being edited, or null while just reading
+  const [draft, setDraft] = useState<string | null>(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const bubbleRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const editing = draft !== null;
 
-  const isTraining = trainingMethod === 'study';
+  const close = () => {
+    setOpen(false);
+    setDraft(null);
+  };
 
   useEffect(() => {
     if (!open) return;
-    const ta = textareaRef.current;
-    if (!ta) return;
-    ta.style.height = 'auto';
-    ta.style.height = ta.scrollHeight + 'px';
-    ta.focus();
-    ta.setSelectionRange(ta.value.length, ta.value.length);
+    // A tap elsewhere dismisses the bubble, but never throws away an edit.
+    const onPointerDown = (e: PointerEvent) => {
+      if (!editing && !rootRef.current?.contains(e.target as Node)) close();
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open, editing]);
+
+  // Cap the bubble to the screen left below it, so a long comment scrolls
+  // inside the bubble instead of running off the bottom.
+  useLayoutEffect(() => {
+    const bubble = bubbleRef.current;
+    if (!open || !bubble) return;
+    const fit = () => {
+      // the row's edge rather than the bubble's, which is mid-animation
+      const top = rootRef.current!.getBoundingClientRect().bottom;
+      bubble.style.setProperty('--bubble-room', `${window.innerHeight - top}px`);
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
   }, [open]);
 
-  // a comment that's only arrows and highlights has nothing to read
-  if (!isTraining || !commentText(comment)) return null;
-
-  const openEditor = () => {
-    setDraft(comment);
-    setOpen(true);
-  };
+  useEffect(() => {
+    const ta = textareaRef.current;
+    if (!editing || !ta) return;
+    ta.focus();
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+  }, [editing]);
 
   const save = async () => {
-    await setCommentAt(draft, selectedPath);
-    setOpen(false);
+    if (draft === null) return;
+    await setCommentAt(draft, path);
+    close();
   };
 
-  const isDirty = draft !== comment;
-
   return (
-    <div className="control-tab comment-popout-tab">
-      <button
-        id="comment-popout-btn"
-        type="button"
-        onClick={openEditor}
-        className="control-tab-btn"
-        aria-label="View move comment"
-        title="View move comment"
-      >
-        <MessageSquareShare size={18} />
-        Comment
-      </button>
+    <div ref={rootRef}>
+      <div className="control-tab">
+        <button
+          type="button"
+          onClick={() => (open ? close() : setOpen(true))}
+          className={`control-tab-btn comment-slot-btn ${open ? 'is-open' : ''}`}
+          aria-expanded={open}
+          aria-label="Move comment"
+          title="Move comment"
+        >
+          <MessageSquareTextIcon size={18} />
+        </button>
+      </div>
 
       {open && (
-        <>
-          <div className="modal-backdrop modal-backdrop-settings" onClick={() => setOpen(false)} />
-          <dialog open className="modal-dialog comment-popout-dialog">
-            <button
-              className="modal-close-puck"
-              aria-label="Close"
-              onClick={() => setOpen(false)}
-              type="button"
-            >
-              <XIcon />
-            </button>
-
-            <div className="comment-popout-header">
-              <div className="comment-popout-icon">
-                <MessageSquareTextIcon size={20} />
+        <div ref={bubbleRef} className="comment-bubble" role="dialog" aria-label="Move comment">
+          {editing ? (
+            <>
+              <textarea
+                ref={textareaRef}
+                rows={4}
+                value={draft}
+                maxLength={MAX_COMMENT_CHARS}
+                aria-label="Comment"
+                placeholder="Add comment…"
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                    e.preventDefault();
+                    void save();
+                  }
+                }}
+                className="comment-bubble-textarea"
+              />
+              <div className="comment-bubble-actions">
+                <button type="button" onClick={() => setDraft(null)} className="comment-bubble-cancel">
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void save()}
+                  disabled={draft === comment}
+                  className="comment-bubble-save"
+                >
+                  Save
+                </button>
               </div>
-              <span className="comment-popout-title">Comment</span>
-            </div>
-
-            <textarea
-              ref={textareaRef}
-              rows={3}
-              value={draft}
-              maxLength={MAX_COMMENT_CHARS}
-              placeholder="Add comment…"
-              onChange={(e) => {
-                setDraft(e.target.value);
-                e.target.style.height = 'auto';
-                e.target.style.height = e.target.scrollHeight + 'px';
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') {
-                  e.preventDefault();
-                  setOpen(false);
-                } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-                  e.preventDefault();
-                  save();
-                }
-              }}
-              className="comment-popout-textarea"
-            />
-
-            <div className="comment-popout-actions">
-              <button type="button" onClick={() => setOpen(false)} className="comment-popout-cancel">
-                Cancel
-              </button>
+            </>
+          ) : (
+            <>
+              {/* focusable, so it scrolls from the keyboard too */}
+              <div className="comment-bubble-text" tabIndex={0}>
+                {commentText(comment)}
+              </div>
               <button
                 type="button"
-                onClick={save}
-                disabled={!isDirty}
-                className="comment-popout-save"
+                onClick={() => setDraft(comment)}
+                className="comment-bubble-edit"
+                aria-label="Edit comment"
+                title="Edit comment"
               >
-                Save
+                <PencilIcon size={16} />
               </button>
-            </div>
-          </dialog>
-        </>
+            </>
+          )}
+        </div>
       )}
     </div>
   );
